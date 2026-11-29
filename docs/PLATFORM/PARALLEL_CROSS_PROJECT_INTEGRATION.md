@@ -1,0 +1,157 @@
+# N3mak Cross-Project Parallel Research Hub
+
+**Status:** implementation prepared on branch `feat/parallel-research-hub`; not deployed  
+**Purpose:** one controlled research capability for N3mak projects, with Parallel Search and Extract behind the existing N3mak Gateway.
+
+## Executive decision
+
+Do not distribute the Parallel API key across Telegram bots, browser apps, Vercel projects, Railway services, or repositories. Keep one provider credential in the existing Cloudflare Worker secret store. Internal project backends call the N3mak Gateway using a separate service token. Browser/mobile clients must never receive either secret.
+
+This creates a single research entry point and avoids duplicate agents, duplicate subscriptions, and key sprawl.
+
+## Existing assets discovered
+
+### GitHub repositories
+
+The linked GitHub account exposes 48 repositories. Priority repositories and their role:
+
+| Repository | Role in the shared system |
+|---|---|
+| `N3mak_Bot` | Existing Telegram bot, payment flows, gateway worker and operational workflows; integration host |
+| `N3-core` | Core platform / shared foundation; verify exact active scope before code changes |
+| `n3mak-company-os` | Company operating system, roles, tasks, decisions and commercial delivery |
+| `n3mak-ai-agent` | Telegram business agent: exposure checks, website dossiers, quoting and sales |
+| `n3mak-exposure-index` | Published ransomware exposure snapshot and public board data |
+| `n3mak-radar` | Public Radar24 board |
+| `n3mak-protocol` | Resource DNA and autonomous opportunity protocol |
+| `Atlantis-x` | Blue Economy intelligence and investment platform |
+| `vpn-N3mak` | Existing VPN / landing asset |
+| `n3mak-frontend` / `n3mak-backend` | Existing application frontend/backend candidates; repository names and README need consolidation review |
+| `n3mak-realtor-agent` | Real-estate agent workstream |
+| `n3mak-markiting-plan` | Marketing and distribution workstream |
+
+Other repositories are retained as assets, not automatically treated as production systems. Do not delete, rename, or merge repositories as part of this integration.
+
+### Vercel
+
+The authenticated team exposes 17 projects. Verified examples:
+
+| Project | Latest observed deployment |
+|---|---|
+| `n3mak-bot` | BLOCKED |
+| `n3mak-web` | CANCELED |
+| `n3mak-marketplace` | READY |
+| `n3mak-buy` | project exists; deployment not yet audited |
+
+These are deployment observations, not proof of application health. Do not create replacement projects. Inspect logs and repository links before repairing any deployment.
+
+### Railway
+
+Existing project `n3mak-api` has a production environment and these services:
+
+- `n3mak-bot`
+- `api`
+- `Redis`
+- `Postgres`
+
+No service, database, domain, or deployment was changed during this integration.
+
+### Supabase
+
+- `herirrtuhrlullvbqeze` — `ACTIVE_HEALTHY`
+- `undpqlrwlzckbucpozdl` — `INACTIVE`
+
+Do not migrate or reconnect data until each application's actual database connection is confirmed. The inactive project is not selected as a shared database.
+
+## Parallel integration implemented in this branch
+
+### Internal endpoints
+
+- `POST /v1/internal/research/search`
+- `POST /v1/internal/research/extract`
+
+Both endpoints are server-to-server only and require:
+
+`Authorization: Bearer <N3MAK_RESEARCH_TOKEN>`
+
+The provider key is read only from the Cloudflare Worker secret `PARALLEL_API_KEY`. It is never returned to callers, included in logs, or placed in source control.
+
+### Adapter behavior
+
+- Uses Parallel's current GA endpoints: `/v1/search` and `/v1/extract`.
+- Search validates an objective and 1–6 keyword queries.
+- Extract accepts up to 20 public HTTPS URLs, deduplicates them and rejects local/private IP targets, localhost and non-HTTPS URLs.
+- Provider timeout: 20 seconds.
+- Upstream error bodies are not forwarded, reducing accidental leakage.
+- Missing provider secret fails closed with HTTP 503.
+- No new npm dependency is required.
+
+### Project routing map
+
+All projects use the same gateway interface; each request carries an explicit `project` label in its objective and task metadata at the caller.
+
+| Workstream | Research focus | Expected output |
+|---|---|---|
+| N3mak Company OS | competitors, operations, legal, pricing, delivery playbooks | cited decision brief, tasks, ADR candidates |
+| N3mak AI Agent / SaaS | SMB pain points, buyer evidence, competitors, pricing and channels | validated offers, lead dossiers, pricing tests |
+| Radar24 / cyber | source freshness, licensing, threat context, corroboration | attributed evidence with confidence and freshness; never assert breach from a leak-site listing alone |
+| Atlantis-X | ports, vessels, fleets, investors, regulations, tenders, blue economy | source-linked country/company/opportunity records |
+| Realtor Agent | brokerage workflows, local regulations, property market and lead qualification | market dossier, workflow recommendations, qualified leads |
+| N3mak Protocol | underused resources, supply/demand, partners and investment opportunities | Resource DNA evidence and ranked opportunities |
+| VPN / infrastructure | upstream changes, security advisories, compatibility and incidents | actionable technical/security advisories |
+| Marketing / growth | channel opportunities, audience intent, competitor positioning | tested content briefs and distribution experiments |
+
+Research results are evidence, not execution instructions. Every downstream action must pass the target project's own authorization, validation and approval rules.
+
+## Credential activation checklist
+
+The code is prepared, but runtime activation requires secrets to be set in Cloudflare and in trusted backend callers. A previously pasted credential is not reused; rotate it if it was a real API key.
+
+1. Create a fresh Parallel API key in the official Parallel platform.
+2. In the existing Cloudflare Worker for `n3mak-gateway`, set:
+   - `PARALLEL_API_KEY` — provider credential
+   - `N3MAK_RESEARCH_TOKEN` — separate random service-to-service token (at least 32 characters)
+3. Store only `N3MAK_RESEARCH_TOKEN` in trusted backend environments that need research. Never put it in a browser, static site, Telegram client, or Git file.
+4. Test with one internal search and one extract request.
+5. Check usage and limits before enabling recurring research jobs.
+6. Only after verification, wire each project backend to the same gateway URL; keep the research module centralized.
+
+Example Cloudflare secret commands (run from the existing gateway-worker project directory; values are entered interactively and must not be committed):
+
+```bash
+npx wrangler secret put PARALLEL_API_KEY
+npx wrangler secret put N3MAK_RESEARCH_TOKEN
+```
+
+Generate a fresh service token locally (do not paste it into chat):
+
+```bash
+openssl rand -hex 32
+```
+
+## Validation and release gates
+
+The branch adds tests for:
+- Search payload and GA endpoint routing.
+- Invalid search requests.
+- Public HTTPS URL validation and private-target rejection.
+- Extract URL deduplication.
+- Missing provider secret.
+- Sanitized upstream failures.
+
+CI already runs `node --test src/*.test.mjs` and a Wrangler dry-run bundle. Merge only after CI passes. Do not deploy until the two Cloudflare secrets are configured and a live authenticated smoke test passes.
+
+## Known limits / next execution block
+
+- The research adapter and routes are in source control only; no Worker deployment or runtime secret configuration has happened.
+- Vercel and Railway backends are inventoried, not yet wired to call the internal research API.
+- The Vercel project `n3mak-bot` is BLOCKED and `n3mak-web` is CANCELED; inspect deployment logs before deciding the repair path.
+- Railway production service configuration and environment variables still need read-only audit before routing any project through it.
+- Supabase active/inactive project ownership and data usage need confirmation from the actual application configuration.
+- Parallel Search and Extract are enabled by this adapter. Research/FindAll/other premium products are not enabled by this change.
+
+## Official Parallel API references
+
+- Search quickstart: https://docs.parallel.ai/search/search-quickstart
+- Extract quickstart: https://docs.parallel.ai/extract/extract-quickstart
+- API overview and GA migration guidance: https://docs.parallel.ai/getting-started/overview

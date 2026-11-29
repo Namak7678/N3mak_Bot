@@ -122,3 +122,16 @@ curl -sS https://n3mak-gateway.n3mak.workers.dev/v1/internal/free/chat/completio
 ```
 
 Focused tests: `node --test src/free-ai-router.test.mjs`. No provider keys are committed. This route has not been deployed or enabled in production.
+
+## Read-only BNB Smart Chain wallet
+
+The existing authenticated admin surface includes `GET /admin/wallet/bsc`. It verifies BSC chain ID 56 against public RPC endpoints, reads the native BNB balance and latest block, and stores each successful snapshot in the existing `n3mak-gateway` D1 database.
+
+Before enabling the route in a deployment, apply `migrations/0001_wallet_snapshots.sql` to the existing D1 database. Authenticate with the existing `ADMIN_TOKEN`:
+
+```bash
+curl -sS https://n3mak-gateway.n3mak.workers.dev/admin/wallet/bsc \
+  -H "Authorization: Bearer $ADMIN_TOKEN"
+```
+
+Append `?notify=1` for a one-time Telegram snapshot to the configured `OWNER_TELEGRAM_ID`. This is a manual read, not a scheduled monitor. The endpoint does not read ERC-20 holdings or historical transactions and cannot sign or submit transactions. It is not deployed by this change. The route and bundle must pass the gateway CI dry-run before deployment.

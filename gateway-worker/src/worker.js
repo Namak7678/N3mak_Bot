@@ -1,5 +1,6 @@
 import { selectModelCandidates, runWithFallback, SUPPORTED_AI_TASKS } from './ai-router.mjs';
 import { runFreeAI } from './free-ai-router.mjs';
+import { readBscWallet } from './bsc-wallet.mjs';
 
 /**
  * n3mak-gateway — public OpenAI-compatible gateway for N3mak buyers.
@@ -660,6 +661,51 @@ async function handleAdminMint(req, env) {
   return json({ ok: true, ...r, base_url: baseUrl(env, req) });
 }
 
+async function handleBscWalletRead(req, env) {
+  if (req.method !== 'GET') return json({ ok: false, error: 'method_not_allowed' }, 405);
+  if (!env.DB) return json({ ok: false, error: 'database_unavailable' }, 503);
+  const address = String(env.N3MAK_WALLET_ADDRESS || '0xE18e7F67Ad6429577af6c394eBE94717A87B3Fae');
+  try {
+    const snapshot = await readBscWallet({ address });
+    await env.DB.prepare(
+      'INSERT INTO wallet_snapshots (address, chain_id, block_number, native_symbol, balance, balance_wei, source, checked_at) VALUES (?,?,?,?,?,?,?,?)'
+    ).bind(
+      snapshot.address,
+      snapshot.chainId,
+      snapshot.blockNumber,
+      snapshot.nativeAsset.symbol,
+      snapshot.nativeAsset.balance,
+      snapshot.nativeAsset.balanceWei,
+      snapshot.source,
+      snapshot.checkedAt
+    ).run();
+
+    let notification = 'not_requested';
+    const url = new URL(req.url);
+    if (url.searchParams.get('notify') === '1') {
+      if (!env.TELEGRAM_BOT_TOKEN || !env.OWNER_TELEGRAM_ID) {
+        notification = 'telegram_not_configured';
+      } else {
+        const sent = await tg(
+          env,
+          env.OWNER_TELEGRAM_ID,
+          'N3mak Wallet Monitor — read-only snapshot\\n' +
+          'Network: BNB Smart Chain (BEP-20)\\n' +
+          'Address: ' + snapshot.address + '\\n' +
+          'BNB balance: ' + snapshot.nativeAsset.balance + '\\n' +
+          'Block: ' + snapshot.blockNumber + '\\n' +
+          'Checked: ' + snapshot.checkedAt
+        );
+        notification = sent && sent.ok ? 'sent' : 'failed';
+      }
+    }
+    return json({ ok: true, wallet: snapshot, notification });
+  } catch (error) {
+    const status = error && error.code === 'INVALID_ADDRESS' ? 400 : 502;
+    return json({ ok: false, error: error && error.code || 'wallet_read_failed', message: error && error.message || 'Wallet read failed' }, status);
+  }
+}
+
 async function handleAdminRevoke(req, env) {
   const b = await req.json().catch(() => ({}));
   const now = new Date().toISOString();
@@ -813,6 +859,7 @@ export default {
 
       if (p.startsWith('/admin/')) {
         if (!isAdmin(req, env)) return json({ ok: false, error: 'unauthorized' }, 401);
+        if (p === '/admin/wallet/bsc') return await handleBscWalletRead(req, env);
         if (p === '/admin/mint' && req.method === 'POST') return await handleAdminMint(req, env);
         if (p === '/admin/revoke' && req.method === 'POST') return await handleAdminRevoke(req, env);
         if (p === '/admin/trials/nudge-pending' && req.method === 'GET') return await handleNudgePending(env);

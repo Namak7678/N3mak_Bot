@@ -859,7 +859,8 @@ export default {
 
       if (p.startsWith('/admin/')) {
         if (!isAdmin(req, env)) return json({ ok: false, error: 'unauthorized' }, 401);
-        if (p === '/admin/wallet/bsc') return await handleBscWalletRead(req, env);\n        if (p === '/admin/mint' && req.method === 'POST') return await handleAdminMint(req, env);
+        if (p === '/admin/wallet/bsc') return await handleBscWalletRead(req, env);
+        if (p === '/admin/mint' && req.method === 'POST') return await handleAdminMint(req, env);
         if (p === '/admin/revoke' && req.method === 'POST') return await handleAdminRevoke(req, env);
         if (p === '/admin/trials/nudge-pending' && req.method === 'GET') return await handleNudgePending(env);
         if (p === '/admin/trials/nudge-mark' && req.method === 'POST') return await handleNudgeMark(req, env);

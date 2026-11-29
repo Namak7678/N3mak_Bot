@@ -1,6 +1,6 @@
 # N3mak Cross-Project Parallel Research Hub
 
-**Status:** implementation prepared on branch `feat/parallel-research-hub`; not deployed  
+**Status:** merged to `main` (commit `3102bbc03d494285cd0b7266643af0116c00ca54`); not deployed  
 **Purpose:** one controlled research capability for N3mak projects, with Parallel Search and Extract behind the existing N3mak Gateway.
 
 ## Executive decision
@@ -43,7 +43,7 @@ The authenticated team exposes 17 projects. Verified examples:
 | `n3mak-marketplace` | READY |
 | `n3mak-buy` | project exists; deployment not yet audited |
 
-These are deployment observations, not proof of application health. Do not create replacement projects. Inspect logs and repository links before repairing any deployment.
+These are deployment observations, not proof of application health. All three inspected Vercel projects point to the same GitHub repository `Namak7678/N3mak_Bot` at the time checked. The `n3mak-web` cancellation is explained by its Ignored Build Step: `git diff --quiet HEAD^ HEAD -- .` returned exit code 0, so Vercel intentionally skipped the build because it detected no relevant change. The `n3mak-marketplace` build completed READY. The `n3mak-bot` deployment is BLOCKED and its build event endpoint returned no events; this needs a separate Vercel project/deployment audit. Do not create replacement projects or change root directories until the intended mapping is confirmed.
 
 ### Railway
 
@@ -131,7 +131,9 @@ openssl rand -hex 32
 
 ## Validation and release gates
 
-The branch adds tests for:
+PR #34 was merged after GitHub Actions passed the gateway test suite, Worker syntax check and Wrangler dry-run bundle. The first run exposed a malformed private-IPv4 validation regex; it was corrected and the subsequent full run passed. CI run: https://github.com/Namak7678/N3mak_Bot/actions/runs/46322165622
+
+The merged code adds tests for:
 - Search payload and GA endpoint routing.
 - Invalid search requests.
 - Public HTTPS URL validation and private-target rejection.
@@ -143,7 +145,7 @@ CI already runs `node --test src/*.test.mjs` and a Wrangler dry-run bundle. Merg
 
 ## Known limits / next execution block
 
-- The research adapter and routes are in source control only; no Worker deployment or runtime secret configuration has happened.
+- The research adapter and routes are merged in source control only; no Worker deployment or runtime secret configuration has happened.
 - Vercel and Railway backends are inventoried, not yet wired to call the internal research API.
 - The Vercel project `n3mak-bot` is BLOCKED and `n3mak-web` is CANCELED; inspect deployment logs before deciding the repair path.
 - Railway production service configuration and environment variables still need read-only audit before routing any project through it.

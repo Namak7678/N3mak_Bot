@@ -18,8 +18,7 @@ function safePublicHttpsUrl(value) {
     const host = url.hostname.toLowerCase();
     if (url.protocol !== "https:" || url.username || url.password) return false;
     if (host === "localhost" || host.endsWith(".localhost") || host.endsWith(".local") || host.endsWith(".internal")) return false;
-    if (/^(127\\.|10\\.|192\\.168\\.|169\\.254\\.|172\\.(1[6-9]|2[0-9]|3[01])\\.)/.test(host)) return false;
-    if (host === "::1" || host.startsWith("fc") || host.startsWith("fd") || host.startsWith("fe80:")) return false;
+    if (/^\\d{1,3}\\./.test(host) || host.startsWith("[") || host.startsWith("fc") || host.startsWith("fd") || host.startsWith("fe80:")) return false;
     return host.includes(".");
   } catch (_) {
     return false;

@@ -689,9 +689,9 @@ async function handleBscWalletRead(req, env) {
         const sent = await tg(
           env,
           env.OWNER_TELEGRAM_ID,
-          'N3mak Wallet Monitor — read-only snapshot\\n' +
-          'Network: BNB Smart Chain (BEP-20)\\n' +
-          'Address: ' + snapshot.address + '\\n' +
+          'N3mak Wallet Monitor — read-only snapshot\n' +
+          'Network: BNB Smart Chain (BEP-20)\n' +
+          'Address: ' + snapshot.address + '\n' +
           'BNB balance: ' + snapshot.nativeAsset.balance + '\\n' +
           'Block: ' + snapshot.blockNumber + '\\n' +
           'Checked: ' + snapshot.checkedAt

@@ -63,6 +63,25 @@ No service, database, domain, or deployment was changed during this integration.
 
 Do not migrate or reconnect data until each application's actual database connection is confirmed. The inactive project is not selected as a shared database.
 
+### Railway service audit (read-only)
+
+Production environment in `n3mak-api`:
+
+| Service | State | Latest deployment | Source |
+|---|---|---|---|
+| `n3mak-bot` | live | SUCCESS | `Namak7678/N3mak_Bot`, root `bot` |
+| `api` | live-with-staged-changes | no latest deployment returned | `Namak7678/n3mak-backend`, root `extracted/n3mak-v2` |
+| `Redis` | live | SUCCESS | `redis:7` |
+| `Postgres` | live | SUCCESS | `postgres:16` |
+
+A pending Railway patch with 15 changes is staged across this environment; it was not accepted or deployed. The API service has live staged changes. Do not accept the patch until its full diff is reviewed and the intended changes are confirmed.
+
+**Credential hygiene alert:** the Railway bot service's returned variable-name list contained one token-shaped entry rather than a normal environment-variable name. Its value was not requested or copied into this document. Audit that variable in Railway; if it is the active Telegram bot token, treat it as exposed and rotate it through BotFather, then update dependent services together. This does not authorize changing the bot token during this integration.
+
+### Supabase access limitation
+
+The Supabase connector returned that database tools are not enabled for this account. Project inventory was visible, but table/schema inspection was not available. No database changes were attempted.
+
 ## Parallel integration implemented in this branch
 
 ### Internal endpoints

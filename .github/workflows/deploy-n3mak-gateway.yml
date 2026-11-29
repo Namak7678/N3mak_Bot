@@ -73,3 +73,27 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: npx --yes wrangler@4 deploy
+
+      - name: Smoke test authenticated Parallel Search
+        shell: bash
+        env:
+          N3MAK_RESEARCH_TOKEN: ${{ secrets.N3MAK_RESEARCH_TOKEN }}
+        run: |
+          response=$(curl -fsS --retry 6 --retry-all-errors --retry-delay 2 \
+            -X POST "https://n3mak-gateway.n3mak.workers.dev/v1/internal/research/search" \
+            -H "Authorization: Bearer $N3MAK_RESEARCH_TOKEN" \
+            -H "Content-Type: application/json" \
+            --data '{"objective":"Verify the Parallel Search connection and official API documentation","search_queries":["Parallel API Search docs","Parallel API Extract docs"]}')
+          printf '%s' "$response" | jq -e '.ok == true and (.results | type == "array")' >/dev/null
+
+      - name: Smoke test authenticated Parallel Extract
+        shell: bash
+        env:
+          N3MAK_RESEARCH_TOKEN: ${{ secrets.N3MAK_RESEARCH_TOKEN }}
+        run: |
+          response=$(curl -fsS --retry 6 --retry-all-errors --retry-delay 2 \
+            -X POST "https://n3mak-gateway.n3mak.workers.dev/v1/internal/research/extract" \
+            -H "Authorization: Bearer $N3MAK_RESEARCH_TOKEN" \
+            -H "Content-Type: application/json" \
+            --data '{"objective":"Verify public documentation extraction through Parallel","urls":["https://docs.parallel.ai/"]}')
+          printf '%s' "$response" | jq -e '.ok == true and (.results | type == "array")' >/dev/null

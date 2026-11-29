@@ -1,5 +1,6 @@
 const cron = require('node-cron');
-const { fetchCyberPulsePost } = require('./cyber-intel');
+const { fetchRecentKevEntries, buildCyberPulsePost } = require('./cyber-intel');
+const { saveCyberIntelItems } = require('./db');
 
 const RADAR_SITE = 'https://namak7678.github.io/n3mak-radar/';
 const RADAR_INDEX = 'https://raw.githubusercontent.com/Namak7678/n3mak-exposure-index/main/data/latest.json';
@@ -108,7 +109,12 @@ const POST_BUILDERS = [
   (snapshot) => snapshot ? buildSpotlightPost(snapshot) : buildActionPost(),
   async () => {
     try {
-      return (await fetchCyberPulsePost()) || buildActionPost();
+      const items = await fetchRecentKevEntries();
+      if (items.length) {
+        try { await saveCyberIntelItems(items); }
+        catch (dbError) { console.error('[cyber-pulse] database persistence failed:', dbError.message); }
+      }
+      return buildCyberPulsePost(items) || buildActionPost();
     } catch (err) {
       console.error('[cyber-pulse] CISA KEV feed unavailable:', err.message);
       return buildActionPost();

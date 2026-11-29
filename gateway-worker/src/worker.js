@@ -1,6 +1,7 @@
 import { selectModelCandidates, runWithFallback, SUPPORTED_AI_TASKS } from './ai-router.mjs';
 import { runFreeAI } from './free-ai-router.mjs';
 import { readBscWallet } from './bsc-wallet.mjs';
+import { handleParallelSearch, handleParallelExtract } from './parallel-research.mjs';
 
 /**
  * n3mak-gateway — public OpenAI-compatible gateway for N3mak buyers.

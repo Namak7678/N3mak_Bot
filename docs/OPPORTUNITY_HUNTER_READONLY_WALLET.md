@@ -5,7 +5,7 @@ Status: preparation branch; not deployed. This module is strictly read-only.
 ## Wallet
 - Address: `0xE18e7F67Ad6429577af6c394eBE94717A87B3Fae`
 - Address family: EVM (0x + 20-byte account address).
-- Confirmed network: UNKNOWN. The address string does not identify a chain.
+- Selected network for this integration: BNB Smart Chain Mainnet (BEP-20), chainId 56. This is the user's explicit receiving-network selection; on-chain balance/activity still requires a successful RPC read.
 - No private key, seed phrase, wallet-connect session, exchange API key, or signing permission is required or permitted.
 
 ## Initial chain discovery
@@ -52,3 +52,20 @@ Never merge same-symbol assets across chains without preserving chainId and toke
 4. Persist snapshots and transfer events in the existing N3mak data layer only after schema review.
 5. Connect SARA/Telegram alerts after user destination and delivery test are verified.
 6. Run dry-run monitoring; report balances by chain with data freshness and source.
+
+## Implemented read-only foundation
+
+- `gateway-worker/src/bsc-wallet.mjs` verifies RPC chainId 56, reads latest block and native BNB balance, and fails over between the official BNB Chain public RPC and Alchemy's public BNB endpoint.
+- `GET /admin/wallet/bsc` is protected by the existing `ADMIN_TOKEN`; it reads and stores a snapshot in D1.
+- Additive migration: `gateway-worker/migrations/0001_wallet_snapshots.sql`.
+- Optional one-shot owner notification: append `?notify=1`; this uses the existing Telegram bot token and `OWNER_TELEGRAM_ID`. It does not create a scheduled background monitor.
+- Automated token enumeration, historical transaction indexing, periodic scheduling, and market-signal generation are not yet enabled. They require a verified free indexer/data source and additional tests; no token balances or transaction history are inferred from the native-balance RPC call.
+- No transaction-writing methods, signer libraries, swap routes, approvals, withdrawals, or trade execution are present.
+
+## Activation checklist
+
+1. Apply `gateway-worker/migrations/0001_wallet_snapshots.sql` to the existing `n3mak-gateway` D1 database.
+2. Deploy the existing Worker only after CI tests and dry-run bundle pass.
+3. Call `GET /admin/wallet/bsc` with `Authorization: Bearer <ADMIN_TOKEN>`.
+4. Optionally call `GET /admin/wallet/bsc?notify=1` to verify one Telegram delivery.
+5. Confirm returned `chainId=56`, balance, block number, source, and timestamp before treating the wallet as connected.

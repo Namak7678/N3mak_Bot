@@ -49,7 +49,17 @@ test('postOnce publishes Cyber Pulse on the daily cyber slot without external ne
   assert.equal(sent[0][2].reply_markup.inline_keyboard.length, 3);
 });
 
-test('postOnce refuses to publish when the channel is not configured', async () => {
-  const bot = { telegram: { sendMessage: async () => { throw new Error('must not send'); } } };
-  await assert.rejects(postOnce(bot, { channelId: '', snapshot: null }), /TELEGRAM_CHANNEL_ID is not set/);
+test('postOnce defaults to the existing public Radar24 channel when no channel ID is configured', async () => {
+  const previous = process.env.TELEGRAM_CHANNEL_ID;
+  delete process.env.TELEGRAM_CHANNEL_ID;
+  const sent = [];
+  const bot = { telegram: { sendMessage: async (...args) => { sent.push(args); } } };
+  try {
+    const result = await postOnce(bot, { snapshot: null, slot: 0 });
+    assert.equal(result.posted, true);
+    assert.equal(sent[0][0], '@n3makradar24');
+  } finally {
+    if (previous === undefined) delete process.env.TELEGRAM_CHANNEL_ID;
+    else process.env.TELEGRAM_CHANNEL_ID = previous;
+  }
 });

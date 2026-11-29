@@ -134,4 +134,4 @@ curl -sS https://n3mak-gateway.n3mak.workers.dev/admin/wallet/bsc \
   -H "Authorization: Bearer $ADMIN_TOKEN"
 ```
 
-Append `?notify=1` for a one-time Telegram snapshot to the configured `OWNER_TELEGRAM_ID`. This is a manual read, not a scheduled monitor. The endpoint does not read ERC-20 holdings or historical transactions and cannot sign or submit transactions. It is not deployed by this change.
+Append `?notify=1` for a one-time Telegram snapshot to the configured `OWNER_TELEGRAM_ID`. This is a manual read, not a scheduled monitor. The endpoint does not read ERC-20 holdings or historical transactions and cannot sign or submit transactions. It is not deployed by this change. The route and bundle must pass the gateway CI dry-run before deployment.

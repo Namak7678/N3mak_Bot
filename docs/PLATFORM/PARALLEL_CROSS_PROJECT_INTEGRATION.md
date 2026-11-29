@@ -160,15 +160,15 @@ The merged code adds tests for:
 - Missing provider secret.
 - Sanitized upstream failures.
 
-CI already runs `node --test src/*.test.mjs` and a Wrangler dry-run bundle. Merge only after CI passes. Do not deploy until the two Cloudflare secrets are configured and a live authenticated smoke test passes.
+CI runs `node --test src/*.test.mjs`, Worker syntax checks and a Wrangler dry-run bundle. These checks passed for PR #34. Do not deploy until the two Cloudflare secrets are configured and a live authenticated smoke test passes.
 
 ## Known limits / next execution block
 
 - The research adapter and routes are merged in source control only; no Worker deployment or runtime secret configuration has happened.
 - Vercel and Railway backends are inventoried, not yet wired to call the internal research API.
-- The Vercel project `n3mak-bot` is BLOCKED and `n3mak-web` is CANCELED; inspect deployment logs before deciding the repair path.
-- Railway production service configuration and environment variables still need read-only audit before routing any project through it.
-- Supabase active/inactive project ownership and data usage need confirmation from the actual application configuration.
+- The Vercel project `n3mak-bot` remains BLOCKED with no build events returned; `n3mak-web` was intentionally skipped by its Ignored Build Step; `n3mak-marketplace` is READY. The project root/build configuration still needs a project-by-project audit.
+- Railway's `n3mak-api` environment has a 15-change staged patch and the API service is live-with-staged-changes; review that patch before any future accept/deploy action.
+- Supabase table/schema inspection is blocked because database tools are not enabled for this account; no Supabase data was changed.
 - Parallel Search and Extract are enabled by this adapter. Research/FindAll/other premium products are not enabled by this change.
 
 ## Official Parallel API references

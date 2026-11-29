@@ -31,6 +31,11 @@ const PLAN_IDS = {
 
 const PIONEER_CHECKOUT = 'https://whop.com/checkout/plan_n2uiwphhI5YG7';
 
+function isResearchService(req, env) {
+  const expected = env.N3MAK_RESEARCH_TOKEN;
+  return typeof expected === 'string' && expected.length >= 32 && timingSafeEqualStr(bearer(req), expected);
+}
+
 const MODELS = {
   'gpt-oss-20b': '@cf/openai/gpt-oss-20b',
   'llama-3.1-8b': '@cf/meta/llama-3.1-8b-instruct-fp8',
@@ -858,10 +863,15 @@ export default {
 
       if (p === '/v1/internal/free/chat/completions' && req.method === 'POST') return await handleInternalFreeAI(req, env);
 
+      if (p.startsWith('/v1/internal/research/')) {
+        if (!isResearchService(req, env)) return oaiError(401, 'Invalid or missing N3mak research service token', 'invalid_request_error', 'invalid_api_key');
+        if (p === '/v1/internal/research/search' && req.method === 'POST') return await handleParallelSearch(req, env);
+        if (p === '/v1/internal/research/extract' && req.method === 'POST') return await handleParallelExtract(req, env);
+        return oaiError(404, 'Research route not found');
+      }
+
       if (p.startsWith('/admin/')) {
         if (!isAdmin(req, env)) return json({ ok: false, error: 'unauthorized' }, 401);
-        if (p === '/admin/research/search' && req.method === 'POST') return await handleParallelSearch(req, env);
-        if (p === '/admin/research/extract' && req.method === 'POST') return await handleParallelExtract(req, env);
         if (p === '/admin/wallet/bsc') return await handleBscWalletRead(req, env);
         if (p === '/admin/mint' && req.method === 'POST') return await handleAdminMint(req, env);
         if (p === '/admin/revoke' && req.method === 'POST') return await handleAdminRevoke(req, env);

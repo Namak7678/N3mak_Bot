@@ -1,6 +1,7 @@
 import { selectModelCandidates, runWithFallback, SUPPORTED_AI_TASKS } from './ai-router.mjs';
 import { runFreeAI } from './free-ai-router.mjs';
 import { readBscWallet } from './bsc-wallet.mjs';
+import { handleParallelSearch, handleParallelExtract } from './parallel-research.mjs';
 
 /**
  * n3mak-gateway — public OpenAI-compatible gateway for N3mak buyers.
@@ -9,6 +10,8 @@ import { readBscWallet } from './bsc-wallet.mjs';
  * Routes:
  *   GET  /v1/models                 (Bearer buyer key)
  *   POST /v1/chat/completions       (Bearer buyer key; non-stream + simple SSE stream)
+ *   POST /v1/internal/research/search  (Bearer N3MAK_RESEARCH_TOKEN)
+ *   POST /v1/internal/research/extract (Bearer N3MAK_RESEARCH_TOKEN)
  *   POST /v1/demo/chat              (anonymous, CORS-limited, gpt-oss-20b, rate-limited)
  *   POST /webhooks/whop             (Standard Webhooks HMAC-SHA256, WHOP_WEBHOOK_SECRET)
  *   POST /admin/mint                (Bearer ADMIN_TOKEN) — paid plans + trial
@@ -18,7 +21,7 @@ import { readBscWallet } from './bsc-wallet.mjs';
  *   GET  /health
  *
  * Bindings: AI (Workers AI), DB (D1).
- * Secrets: ADMIN_TOKEN, WHOP_WEBHOOK_SECRET, TELEGRAM_BOT_TOKEN.
+ * Secrets: ADMIN_TOKEN, WHOP_WEBHOOK_SECRET, TELEGRAM_BOT_TOKEN, PARALLEL_API_KEY, N3MAK_RESEARCH_TOKEN.
  * Vars: OWNER_TELEGRAM_ID, PUBLIC_BASE_URL, TRIAL_GLOBAL_RPD, DEMO_GLOBAL_RPD.
  */
 
@@ -29,6 +32,11 @@ const PLAN_IDS = {
 };
 
 const PIONEER_CHECKOUT = 'https://whop.com/checkout/plan_n2uiwphhI5YG7';
+
+function isResearchService(req, env) {
+  const expected = env.N3MAK_RESEARCH_TOKEN;
+  return typeof expected === 'string' && expected.length >= 32 && timingSafeEqualStr(bearer(req), expected);
+}
 
 const MODELS = {
   'gpt-oss-20b': '@cf/openai/gpt-oss-20b',
@@ -856,6 +864,13 @@ export default {
       if (p === '/v1/demo/chat') return await handleDemoChat(req, env, ctx);
 
       if (p === '/v1/internal/free/chat/completions' && req.method === 'POST') return await handleInternalFreeAI(req, env);
+
+      if (p.startsWith('/v1/internal/research/')) {
+        if (!isResearchService(req, env)) return oaiError(401, 'Invalid or missing N3mak research service token', 'invalid_request_error', 'invalid_api_key');
+        if (p === '/v1/internal/research/search' && req.method === 'POST') return await handleParallelSearch(req, env);
+        if (p === '/v1/internal/research/extract' && req.method === 'POST') return await handleParallelExtract(req, env);
+        return oaiError(404, 'Research route not found');
+      }
 
       if (p.startsWith('/admin/')) {
         if (!isAdmin(req, env)) return json({ ok: false, error: 'unauthorized' }, 401);

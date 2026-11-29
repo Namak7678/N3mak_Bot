@@ -859,6 +859,8 @@ export default {
 
       if (p.startsWith('/admin/')) {
         if (!isAdmin(req, env)) return json({ ok: false, error: 'unauthorized' }, 401);
+        if (p === '/admin/research/search' && req.method === 'POST') return await handleParallelSearch(req, env);
+        if (p === '/admin/research/extract' && req.method === 'POST') return await handleParallelExtract(req, env);
         if (p === '/admin/wallet/bsc') return await handleBscWalletRead(req, env);
         if (p === '/admin/mint' && req.method === 'POST') return await handleAdminMint(req, env);
         if (p === '/admin/revoke' && req.method === 'POST') return await handleAdminRevoke(req, env);

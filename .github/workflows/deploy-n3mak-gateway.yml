@@ -31,14 +31,24 @@ jobs:
         with:
           node-version: "22"
 
-      - name: Verify deployment credentials are configured
+      - name: Verify deployment and research secrets are configured
         shell: bash
         env:
           CF_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CF_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          PARALLEL_KEY: ${{ secrets.PARALLEL_API_KEY }}
+          RESEARCH_TOKEN: ${{ secrets.N3MAK_RESEARCH_TOKEN }}
         run: |
-          if [ -z "$CF_API_TOKEN" ] || [ -z "$CF_ACCOUNT_ID" ]; then
-            echo "::error::Missing CLOUDFLARE_API_TOKEN or CLOUDFLARE_ACCOUNT_ID repository secrets."
+          missing=0
+          for name in CF_API_TOKEN CF_ACCOUNT_ID PARALLEL_KEY RESEARCH_TOKEN; do
+            if [ -z "${!name}" ]; then
+              echo "::error::Missing required repository secret: ${name}"
+              missing=1
+            fi
+          done
+          if [ "$missing" -ne 0 ]; then exit 1; fi
+          if [ "${#RESEARCH_TOKEN}" -lt 32 ]; then
+            echo "::error::N3MAK_RESEARCH_TOKEN must contain at least 32 characters."
             exit 1
           fi
 
@@ -47,6 +57,16 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: npx --yes wrangler@4 d1 migrations apply n3mak-gateway --remote
+
+      - name: Sync Parallel runtime secrets to existing Worker
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          PARALLEL_API_KEY: ${{ secrets.PARALLEL_API_KEY }}
+          N3MAK_RESEARCH_TOKEN: ${{ secrets.N3MAK_RESEARCH_TOKEN }}
+        run: |
+          printf '%s' "$PARALLEL_API_KEY" | npx --yes wrangler@4 secret put PARALLEL_API_KEY
+          printf '%s' "$N3MAK_RESEARCH_TOKEN" | npx --yes wrangler@4 secret put N3MAK_RESEARCH_TOKEN
 
       - name: Deploy existing n3mak-gateway Worker
         env:

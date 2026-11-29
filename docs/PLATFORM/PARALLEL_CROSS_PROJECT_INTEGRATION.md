@@ -1,6 +1,6 @@
 # N3mak Cross-Project Parallel Research Hub
 
-**Status:** merged to `main` (commit `3102bbc03d494285cd0b7266643af0116c00ca54`); not deployed  
+**Status:** merged to `main` (commit `3102bbc03d494285cd0b7266643af0116c00ca54`); deployment workflow blocked by missing Cloudflare credentials  
 **Purpose:** one controlled research capability for N3mak projects, with Parallel Search and Extract behind the existing N3mak Gateway.
 
 ## Executive decision
@@ -124,16 +124,17 @@ Research results are evidence, not execution instructions. Every downstream acti
 
 ## Credential activation checklist
 
-The code is prepared, but runtime activation requires secrets to be set in Cloudflare and in trusted backend callers. A previously pasted credential is not reused; rotate it if it was a real API key.
+The code is merged, but runtime activation is blocked. The automatic Cloudflare deploy workflow ran on the merge and stopped before D1 migration or Worker deployment because GitHub Actions has no `CLOUDFLARE_API_TOKEN` or `CLOUDFLARE_ACCOUNT_ID` repository secrets. The existing Worker was not changed by this run. A previously pasted Parallel credential is not reused; rotate it if it was a real API key.
 
 1. Create a fresh Parallel API key in the official Parallel platform.
 2. In the existing Cloudflare Worker for `n3mak-gateway`, set:
    - `PARALLEL_API_KEY` — provider credential
    - `N3MAK_RESEARCH_TOKEN` — separate random service-to-service token (at least 32 characters)
 3. Store only `N3MAK_RESEARCH_TOKEN` in trusted backend environments that need research. Never put it in a browser, static site, Telegram client, or Git file.
-4. Test with one internal search and one extract request.
-5. Check usage and limits before enabling recurring research jobs.
-6. Only after verification, wire each project backend to the same gateway URL; keep the research module centralized.
+4. Configure the existing GitHub Actions deployment credentials (`CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`) only if automatic deployment is desired; otherwise deploy through an already authenticated Cloudflare workflow.
+5. Test with one internal search and one extract request.
+6. Check usage and limits before enabling recurring research jobs.
+7. Only after verification, wire each project backend to the same gateway URL; keep the research module centralized.
 
 Example Cloudflare secret commands (run from the existing gateway-worker project directory; values are entered interactively and must not be committed):
 
@@ -164,7 +165,7 @@ CI runs `node --test src/*.test.mjs`, Worker syntax checks and a Wrangler dry-ru
 
 ## Known limits / next execution block
 
-- The research adapter and routes are merged in source control only; no Worker deployment or runtime secret configuration has happened.
+- The research adapter and routes are merged in source control only. The merge-triggered deploy workflow failed at its credential pre-check because `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` are absent; no D1 migration or Worker deployment ran, and `PARALLEL_API_KEY` / `N3MAK_RESEARCH_TOKEN` are not configured.
 - Vercel and Railway backends are inventoried, not yet wired to call the internal research API.
 - The Vercel project `n3mak-bot` remains BLOCKED with no build events returned; `n3mak-web` was intentionally skipped by its Ignored Build Step; `n3mak-marketplace` is READY. The project root/build configuration still needs a project-by-project audit.
 - Railway's `n3mak-api` environment has a 15-change staged patch and the API service is live-with-staged-changes; review that patch before any future accept/deploy action.

@@ -2,6 +2,17 @@
 
 Telegram + Whop monetization for N3mak AI Gateway.
 
+## N3mak Radar24 — Cyber Exposure Intelligence
+
+Radar24 is the existing public-source ransomware exposure intelligence stream integrated with the current bot and channel. The bot consumes the existing exposure-index snapshot and publishes bilingual channel briefs.
+
+- Telegram channel: https://t.me/n3makradar24
+- Dashboard: https://namak7678.github.io/n3mak-radar/
+- Snapshot feed: https://raw.githubusercontent.com/Namak7678/n3mak-exposure-index/main/data/latest.json
+- Integration blueprint, data sources, competitors, safety rules, schema and implementation sequence: [docs/cyber/N3MAK_RADAR24_INTELLIGENCE.md](docs/cyber/N3MAK_RADAR24_INTELLIGENCE.md)
+
+**Data caveat:** a ransomware leak-site listing is an unverified exposure claim unless independently corroborated. Do not present it as proof of a confirmed intrusion.
+
 ## Buy (live)
 - Starter $9: https://whop.com/checkout/plan_IkWmnOwW1ShYY
 - Pro $49: https://whop.com/checkout/plan_SrqGnbkktuOUc

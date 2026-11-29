@@ -10,7 +10,7 @@ function rpcFetch({ chainId = '0x38', balance = '0x16345785d8a0000', failFirst =
     fetchImpl: async (url, init) => {
       const body = JSON.parse(init.body);
       calls.push({ url, method: body.method });
-      if (failFirst && url.includes('bnb-dataseed')) throw new Error('primary unavailable');
+      if (failFirst && url.includes('bsc-dataseed')) throw new Error('primary unavailable');
       const result = body.method === 'eth_chainId' ? chainId
         : body.method === 'eth_blockNumber' ? '0x123456'
         : body.method === 'eth_getBalance' ? balance : null;

@@ -104,23 +104,73 @@ function buildActionPost() {
   ].join('\n');
 }
 
-const POST_BUILDERS = [
-  (snapshot) => snapshot ? buildSnapshotPost(snapshot) : buildActionPost(),
-  (snapshot) => snapshot ? buildSpotlightPost(snapshot) : buildActionPost(),
-  async () => {
-    try {
-      const items = await fetchRecentKevEntries();
-      if (items.length) {
-        try { await saveCyberIntelItems(items); }
-        catch (dbError) { console.error('[cyber-pulse] database persistence failed:', dbError.message); }
+const POST_TYPES = ['snapshot', 'spotlight', 'cyber'];
+
+function getDailyPostSlot(value = new Date()) {
+  const date = value instanceof Date ? value : new Date(value);
+  if (Number.isNaN(date.getTime())) throw new TypeError('A valid date is required');
+  const utcDay = Math.floor(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate()) / 86400000);
+  return ((utcDay % POST_TYPES.length) + POST_TYPES.length) % POST_TYPES.length;
+}
+
+async function buildCyberPulseMessage(options = {}) {
+  try {
+    const fetchItems = options.fetchKevEntries || fetchRecentKevEntries;
+    const persistItems = options.saveItems || saveCyberIntelItems;
+    const items = await fetchItems();
+    if (items.length) {
+      try {
+        await persistItems(items);
+      } catch (dbError) {
+        console.error('[cyber-pulse] database persistence failed:', dbError.message);
       }
-      return buildCyberPulsePost(items) || buildActionPost();
-    } catch (err) {
-      console.error('[cyber-pulse] CISA KEV feed unavailable:', err.message);
-      return buildActionPost();
     }
-  },
-];
+    return buildCyberPulsePost(items) || buildActionPost();
+  } catch (err) {
+    console.error('[cyber-pulse] CISA KEV feed unavailable:', err.message);
+    return buildActionPost();
+  }
+}
+
+async function buildPostForSlot(slot, snapshot, options = {}) {
+  if (slot === 0) return snapshot ? buildSnapshotPost(snapshot) : buildActionPost();
+  if (slot === 1) return snapshot ? buildSpotlightPost(snapshot) : buildActionPost();
+  if (slot === 2) return buildCyberPulseMessage(options);
+  throw new RangeError('Post slot must be 0, 1, or 2');
+}
+
+async function postOnce(bot, options = {}) {
+  const channelId = options.channelId || process.env.TELEGRAM_CHANNEL_ID;
+  if (!channelId) throw new Error('TELEGRAM_CHANNEL_ID is not set');
+
+  const slot = Number.isInteger(options.slot) ? options.slot : getDailyPostSlot(options.now || new Date());
+  if (slot < 0 || slot >= POST_TYPES.length) throw new RangeError('Post slot must be 0, 1, or 2');
+
+  let snapshot = options.snapshot;
+  if (!Object.prototype.hasOwnProperty.call(options, 'snapshot')) {
+    try {
+      const loadSnapshot = options.getRadarSnapshot || getRadarSnapshot;
+      snapshot = await loadSnapshot();
+    } catch (err) {
+      console.error('[radar] snapshot unavailable; using evergreen security post:', err.message);
+      snapshot = null;
+    }
+  }
+
+  const text = await buildPostForSlot(slot, snapshot, options);
+  await bot.telegram.sendMessage(channelId, text, {
+    disable_web_page_preview: false,
+    reply_markup: {
+      inline_keyboard: [
+        [{ text: '📡 JOIN N3MAK RADAR24', url: 'https://t.me/n3makradar24' }],
+        [{ text: '🌐 Open Radar24 Dashboard', url: RADAR_SITE }],
+        [{ text: '📤 Share Radar24', url: 'https://t.me/share/url?url=https%3A%2F%2Ft.me%2Fn3makradar24&text=Follow%20N3mak%20Radar24%20for%20global%20cyber%20threat%20intelligence' }],
+      ],
+    },
+  });
+  console.log(`[scheduler] Radar24 ${POST_TYPES[slot]} post published`);
+  return { posted: true, type: POST_TYPES[slot], slot };
+}
 
 let cursor = 0;
 
@@ -133,33 +183,25 @@ function startScheduledPosts(bot) {
 
   // Three Radar24 posts daily: 09:00, 15:00 and 21:00 Riyadh time.
   cron.schedule('0 6,12,18 * * *', async () => {
+    const slot = cursor % POST_TYPES.length;
+    cursor += 1;
     try {
-      let snapshot = null;
-      try {
-        snapshot = await getRadarSnapshot();
-      } catch (err) {
-        console.error('[radar] snapshot unavailable; using evergreen security post:', err.message);
-      }
-      const builder = POST_BUILDERS[cursor % POST_BUILDERS.length];
-      cursor += 1;
-      const text = await builder(snapshot);
-      await bot.telegram.sendMessage(channelId, text, {
-        disable_web_page_preview: false,
-        reply_markup: {
-          inline_keyboard: [
-            [{ text: '📡 JOIN N3MAK RADAR24', url: 'https://t.me/n3makradar24' }],
-            [{ text: '🌐 Open Radar24 Dashboard', url: RADAR_SITE }],
-            [{ text: '📤 Share Radar24', url: 'https://t.me/share/url?url=https%3A%2F%2Ft.me%2Fn3makradar24&text=Follow%20N3mak%20Radar24%20for%20global%20cyber%20threat%20intelligence' }],
-          ],
-        },
-      });
-      console.log('[scheduler] Radar24 post published');
+      await postOnce(bot, { channelId, slot });
     } catch (err) {
       console.error('[scheduler] Radar24 post failed:', err.message);
     }
   });
 
-  console.log(`[scheduler] Radar24 auto-posting enabled for configured channel (06/12/18 UTC)`);
+  console.log('[scheduler] Radar24 auto-posting enabled for configured channel (06/12/18 UTC)');
 }
 
-module.exports = { startScheduledPosts, getRadarSnapshot, buildSnapshotPost, buildSpotlightPost, buildActionPost };
+module.exports = {
+  startScheduledPosts,
+  postOnce,
+  getDailyPostSlot,
+  getRadarSnapshot,
+  buildSnapshotPost,
+  buildSpotlightPost,
+  buildActionPost,
+  buildCyberPulseMessage,
+};

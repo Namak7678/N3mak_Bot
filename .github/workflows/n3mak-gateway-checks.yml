@@ -6,6 +6,7 @@ on:
       - "gateway-worker/**"
       - "bot/**"
       - ".github/workflows/n3mak-gateway-checks.yml"
+      - ".github/workflows/deploy-n3mak-gateway.yml"
   push:
     branches:
       - main

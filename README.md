@@ -12,6 +12,7 @@ Radar24 is the existing public-source ransomware exposure intelligence stream in
 - Integration blueprint, data sources, competitors, safety rules, schema and implementation sequence: [docs/cyber/N3MAK_RADAR24_INTELLIGENCE.md](docs/cyber/N3MAK_RADAR24_INTELLIGENCE.md)
 - Commercial-use licensing gate and market validation: [docs/cyber/RADAR24_MARKET_AND_SOURCE_LICENSE_REVIEW.md](docs/cyber/RADAR24_MARKET_AND_SOURCE_LICENSE_REVIEW.md)
 - Existing index audit, snapshot freshness and feed discrepancy: [docs/cyber/RADAR24_EXISTING_INDEX_AUDIT.md](docs/cyber/RADAR24_EXISTING_INDEX_AUDIT.md)
+- Live endpoint health check and source-selection decision: [docs/cyber/RADAR24_ENDPOINT_HEALTH_CHECK.md](docs/cyber/RADAR24_ENDPOINT_HEALTH_CHECK.md)
 
 **Data caveat:** a ransomware leak-site listing is an unverified exposure claim unless independently corroborated. Do not present it as proof of a confirmed intrusion.
 

@@ -1,6 +1,6 @@
 'use strict';
 
-const CVE_PATTERN = /^CVE-\\d{4}-\\d{4,}$/i;
+const CVE_PATTERN = /^CVE-\d{4}-\d{4,}$/i;
 const UPSERT_SQL = `
   INSERT INTO cyber_intel_items (
     cve_id, vendor_project, product, vulnerability_name, date_added, due_date,

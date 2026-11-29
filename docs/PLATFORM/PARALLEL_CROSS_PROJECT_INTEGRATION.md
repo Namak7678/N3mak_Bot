@@ -124,6 +124,20 @@ Research results are evidence, not execution instructions. Every downstream acti
 
 ## Credential activation checklist
 
+### GitHub repository secrets (one-time owner action)
+
+Open [N3mak_Bot repository secrets](https://github.com/Namak7678/N3mak_Bot/settings/secrets/actions) → **New repository secret** and add these four names:
+
+| Secret name | Value source | Purpose |
+|---|---|---|
+| `CLOUDFLARE_API_TOKEN` | Cloudflare Dashboard → My Profile → API Tokens; create a token scoped to the existing account with Workers Scripts:Edit and D1:Edit | Deploy existing Worker and apply its already-configured D1 migrations |
+| `CLOUDFLARE_ACCOUNT_ID` | Cloudflare Dashboard → Workers & Pages → account details | Select the existing Cloudflare account |
+| `PARALLEL_API_KEY` | Parallel account → API keys → create a fresh key | Provider authentication |
+| `N3MAK_RESEARCH_TOKEN` | Generate a random 64-character hex token locally (e.g. `openssl rand -hex 32`) | Internal service-to-service authentication; not a provider credential |
+
+Do not paste any of these values into issues, pull requests, chat, source files, or Telegram. The workflow added in PR #35 will transfer the two research secrets into the existing Worker using `wrangler secret put` before deployment. Cloudflare deployment credentials remain GitHub Actions secrets only.
+
+
 The code is merged, but runtime activation is blocked. The automatic Cloudflare deploy workflow ran on the merge and stopped before D1 migration or Worker deployment because GitHub Actions has no `CLOUDFLARE_API_TOKEN` or `CLOUDFLARE_ACCOUNT_ID` repository secrets. The existing Worker was not changed by this run. A previously pasted Parallel credential is not reused; rotate it if it was a real API key.
 
 1. Create a fresh Parallel API key in the official Parallel platform.

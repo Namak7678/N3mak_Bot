@@ -1,4 +1,5 @@
 const cron = require('node-cron');
+const { fetchCyberPulsePost } = require('./cyber-intel');
 
 const RADAR_SITE = 'https://namak7678.github.io/n3mak-radar/';
 const RADAR_INDEX = 'https://raw.githubusercontent.com/Namak7678/n3mak-exposure-index/main/data/latest.json';
@@ -106,6 +107,14 @@ const POST_BUILDERS = [
   (snapshot) => buildSnapshotPost(snapshot),
   (snapshot) => buildSpotlightPost(snapshot),
   () => buildActionPost(),
+  async () => {
+    try {
+      return (await fetchCyberPulsePost()) || buildActionPost();
+    } catch (err) {
+      console.error('[cyber-pulse] CISA KEV feed unavailable:', err.message);
+      return buildActionPost();
+    }
+  },
 ];
 
 let cursor = 0;
@@ -128,7 +137,7 @@ function startScheduledPosts(bot) {
       }
       const builder = snapshot ? POST_BUILDERS[cursor % POST_BUILDERS.length] : POST_BUILDERS[2];
       cursor += 1;
-      const text = builder(snapshot);
+      const text = await builder(snapshot);
       await bot.telegram.sendMessage(channelId, text, {
         disable_web_page_preview: false,
         reply_markup: {

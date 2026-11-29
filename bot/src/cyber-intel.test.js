@@ -50,7 +50,7 @@ test('builds a bilingual post that explicitly labels ransomware status as unknow
   assert.match(post, /CVE-2026-136716/);
   assert.match(post, /Active exploitation confirmed/);
   assert.match(post, /Ransomware campaign use: unknown/);
-  assert.match(post, /لا يعني ذلك تأكيد استخدامها في هجمات الفدية/);
+  assert.match(post, /Unknown لا تعني تأكيد استخدامها في هجمات الفدية/);
   assert.match(post, /cisa.gov/);
 });
 

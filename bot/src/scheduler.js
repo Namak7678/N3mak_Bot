@@ -104,9 +104,8 @@ function buildActionPost() {
 }
 
 const POST_BUILDERS = [
-  (snapshot) => buildSnapshotPost(snapshot),
-  (snapshot) => buildSpotlightPost(snapshot),
-  () => buildActionPost(),
+  (snapshot) => snapshot ? buildSnapshotPost(snapshot) : buildActionPost(),
+  (snapshot) => snapshot ? buildSpotlightPost(snapshot) : buildActionPost(),
   async () => {
     try {
       return (await fetchCyberPulsePost()) || buildActionPost();
@@ -135,7 +134,7 @@ function startScheduledPosts(bot) {
       } catch (err) {
         console.error('[radar] snapshot unavailable; using evergreen security post:', err.message);
       }
-      const builder = snapshot ? POST_BUILDERS[cursor % POST_BUILDERS.length] : POST_BUILDERS[2];
+      const builder = POST_BUILDERS[cursor % POST_BUILDERS.length];
       cursor += 1;
       const text = await builder(snapshot);
       await bot.telegram.sendMessage(channelId, text, {

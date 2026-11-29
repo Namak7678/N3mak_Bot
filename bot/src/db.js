@@ -154,7 +154,11 @@ async function creditReferralBonus(referrerTelegramId, newUserTelegramId) {
   await creditDeposit(referrerTelegramId, REFERRAL_BONUS_USD, `referral:${newUserTelegramId}`);
 }
 
-async function saveCyberIntelItems(items) {\n  return persistCyberIntelItems(items, pool.query.bind(pool));\n}\n\nasync function saveCyberReportLead(telegramUser, fields) {
+async function saveCyberIntelItems(items) {
+  return persistCyberIntelItems(items, pool.query.bind(pool));
+}
+
+async function saveCyberReportLead(telegramUser, fields) {
   const r = await pool.query(
     `INSERT INTO cyber_report_leads
       (telegram_id, username, company_name, public_domain, country, request_type, business_contact)

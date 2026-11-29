@@ -5,6 +5,7 @@ const { saveCyberIntelItems } = require('./db');
 const RADAR_SITE = 'https://namak7678.github.io/n3mak-radar/';
 const RADAR_INDEX = 'https://raw.githubusercontent.com/Namak7678/n3mak-exposure-index/main/data/latest.json';
 const RADAR_SOURCE = 'https://github.com/Namak7678/n3mak-exposure-index';
+const DEFAULT_CHANNEL_ID = '@n3makradar24';
 
 const COUNTRY_NAMES = {
   US: 'United States', CA: 'Canada', GB: 'United Kingdom', DE: 'Germany',
@@ -140,8 +141,7 @@ async function buildPostForSlot(slot, snapshot, options = {}) {
 }
 
 async function postOnce(bot, options = {}) {
-  const channelId = options.channelId || process.env.TELEGRAM_CHANNEL_ID;
-  if (!channelId) throw new Error('TELEGRAM_CHANNEL_ID is not set');
+  const channelId = options.channelId || process.env.TELEGRAM_CHANNEL_ID || DEFAULT_CHANNEL_ID;
 
   const slot = Number.isInteger(options.slot) ? options.slot : getDailyPostSlot(options.now || new Date());
   if (slot < 0 || slot >= POST_TYPES.length) throw new RangeError('Post slot must be 0, 1, or 2');
@@ -175,11 +175,7 @@ async function postOnce(bot, options = {}) {
 let cursor = 0;
 
 function startScheduledPosts(bot) {
-  const channelId = process.env.TELEGRAM_CHANNEL_ID;
-  if (!channelId) {
-    console.log('[scheduler] TELEGRAM_CHANNEL_ID not set — auto-posting disabled');
-    return;
-  }
+  const channelId = process.env.TELEGRAM_CHANNEL_ID || DEFAULT_CHANNEL_ID;
 
   // Three Radar24 posts daily: 09:00, 15:00 and 21:00 Riyadh time.
   cron.schedule('0 6,12,18 * * *', async () => {

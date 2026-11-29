@@ -10,6 +10,8 @@ import { handleParallelSearch, handleParallelExtract } from './parallel-research
  * Routes:
  *   GET  /v1/models                 (Bearer buyer key)
  *   POST /v1/chat/completions       (Bearer buyer key; non-stream + simple SSE stream)
+ *   POST /v1/internal/research/search  (Bearer N3MAK_RESEARCH_TOKEN)
+ *   POST /v1/internal/research/extract (Bearer N3MAK_RESEARCH_TOKEN)
  *   POST /v1/demo/chat              (anonymous, CORS-limited, gpt-oss-20b, rate-limited)
  *   POST /webhooks/whop             (Standard Webhooks HMAC-SHA256, WHOP_WEBHOOK_SECRET)
  *   POST /admin/mint                (Bearer ADMIN_TOKEN) — paid plans + trial
@@ -19,7 +21,7 @@ import { handleParallelSearch, handleParallelExtract } from './parallel-research
  *   GET  /health
  *
  * Bindings: AI (Workers AI), DB (D1).
- * Secrets: ADMIN_TOKEN, WHOP_WEBHOOK_SECRET, TELEGRAM_BOT_TOKEN.
+ * Secrets: ADMIN_TOKEN, WHOP_WEBHOOK_SECRET, TELEGRAM_BOT_TOKEN, PARALLEL_API_KEY, N3MAK_RESEARCH_TOKEN.
  * Vars: OWNER_TELEGRAM_ID, PUBLIC_BASE_URL, TRIAL_GLOBAL_RPD, DEMO_GLOBAL_RPD.
  */
 

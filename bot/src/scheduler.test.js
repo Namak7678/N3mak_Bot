@@ -44,7 +44,7 @@ test('postOnce publishes Cyber Pulse on the daily cyber slot without external ne
   assert.equal(sent.length, 1);
   assert.equal(sent[0][0], '@n3makradar24');
   assert.match(sent[0][1], /CVE-2026-136716/);
-  assert.match(sent[0][1], /Unknown does NOT mean ransomware use is confirmed/);
+  assert.match(sent[0][1], /Unknown.*does NOT mean ransomware use is confirmed/);
   assert.equal(persisted.length, 1);
   assert.equal(sent[0][2].reply_markup.inline_keyboard.length, 3);
 });

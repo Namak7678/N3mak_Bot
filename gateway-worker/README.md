@@ -6,6 +6,7 @@ Public OpenAI-compatible gateway for N3mak buyers. No dependency on the box.
 - `GET /v1/models`, `POST /v1/chat/completions` (Bearer `n3k_…` key; `stream:true` returns SSE)
 - `POST /v1/demo/chat` — anonymous site demo (see Demo below)
 - `POST /webhooks/whop` — Standard Webhooks HMAC-SHA256 (`WHOP_WEBHOOK_SECRET`); 401 if unsigned/forged or secret unset. Fulfills Pioneer/Starter/Pro, deduped per membership.
+- `POST /webhooks/wix` — authenticated Wix event intake (`WIX_WEBHOOK_SECRET`), event deduplication and owner Telegram alert. It does not auto-fulfill or store buyer PII; see `docs/PLATFORM/WIX_N3MAK_INTEGRATION.md`.
 - `POST /admin/mint` `{plan, membership_id?, telegram_id?, email?, test?, notify?}` — plans: `pioneer|starter|pro|trial`
 - `POST /admin/revoke` `{key|key_id|membership_id}` or `{telegram_id, plan:"trial"}`
 - `GET /admin/trials/nudge-pending` / `POST /admin/trials/nudge-mark` — for bot expiry nudges

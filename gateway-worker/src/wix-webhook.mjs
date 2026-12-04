@@ -1,5 +1,3 @@
-const enc = new TextEncoder();
-
 function json(body, status = 200) {
   return new Response(JSON.stringify(body), {
     status,
@@ -95,8 +93,7 @@ export async function handleWixWebhook(req, env, options = {}) {
     return json({ ok: true, duplicate: true });
   }
 
-  const paidLike = /paid|approved|active|purchased|completed|success/i.test(event.status) ||
-    /order_purchased|order_marked_as_paid|order_paid|payment_status_updated|subscription_activated/i.test(event.eventType);
+  const paidLike = /^(PAID|APPROVED|ACTIVE|PURCHASED|COMPLETED|SUCCEEDED|SUCCESS)$/i.test(event.status);
   const message =
     "Wix → N3mak event\n" +
     "Event: " + event.eventType + "\n" +

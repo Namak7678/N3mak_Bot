@@ -2,6 +2,7 @@ import { selectModelCandidates, runWithFallback, SUPPORTED_AI_TASKS } from './ai
 import { runFreeAI } from './free-ai-router.mjs';
 import { readBscWallet } from './bsc-wallet.mjs';
 import { handleParallelSearch, handleParallelExtract } from './parallel-research.mjs';
+import { handleWixWebhook } from './wix-webhook.mjs';
 
 /**
  * n3mak-gateway — public OpenAI-compatible gateway for N3mak buyers.
@@ -860,6 +861,7 @@ export default {
         });
       }
       if (p === '/webhooks/whop' && req.method === 'POST') return await handleWhop(req, env);
+      if (p === '/webhooks/wix') return await handleWixWebhook(req, env);
 
       if (p === '/v1/demo/chat') return await handleDemoChat(req, env, ctx);
 

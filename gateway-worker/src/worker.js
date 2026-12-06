@@ -2,6 +2,7 @@ import { selectModelCandidates, runWithFallback, SUPPORTED_AI_TASKS } from './ai
 import { runFreeAI } from './free-ai-router.mjs';
 import { readBscWallet } from './bsc-wallet.mjs';
 import { handleParallelSearch, handleParallelExtract } from './parallel-research.mjs';
+export { N3makOpsAgent } from './ops-agent.mjs';
 
 /**
  * n3mak-gateway — public OpenAI-compatible gateway for N3mak buyers.
@@ -874,6 +875,12 @@ export default {
 
       if (p.startsWith('/admin/')) {
         if (!isAdmin(req, env)) return json({ ok: false, error: 'unauthorized' }, 401);
+        if (p === '/admin/ops/status' && req.method === 'GET') {
+          const state = await env.DB.prepare(
+            "SELECT status, checked_at, last_alert_at, details_json FROM ops_agent_state WHERE id = 'singleton'",
+          ).first();
+          return json({ ok: true, state: state || null });
+        }
         if (p === '/admin/wallet/bsc') return await handleBscWalletRead(req, env);
         if (p === '/admin/mint' && req.method === 'POST') return await handleAdminMint(req, env);
         if (p === '/admin/revoke' && req.method === 'POST') return await handleAdminRevoke(req, env);

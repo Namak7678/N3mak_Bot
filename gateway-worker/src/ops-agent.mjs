@@ -14,6 +14,17 @@ export class N3makOpsAgent extends WorkflowEntrypoint {
       async () => checkHealthTarget({ name: 'gateway', url: baseUrl + '/health' }),
     );
 
+    // Ping the existing Railway bot before D1 state checks. This request wakes
+    // a sleeping free-tier service; it does not restart or modify the bot.
+    const railwayBot = await step.do(
+      'check-railway-bot-health',
+      { retries: { limit: 2, delay: '10 seconds', backoff: 'exponential' } },
+      async () => checkHealthTarget({
+        name: 'railway_bot',
+        url: this.env.RAILWAY_BOT_HEALTH_URL || 'https://n3mak-bot-production.up.railway.app/health',
+      }),
+    );
+
     const database = await step.do('check-d1-database', async () => {
       try {
         const row = await this.env.DB.prepare('SELECT 1 AS ok').first();
@@ -23,7 +34,7 @@ export class N3makOpsAgent extends WorkflowEntrypoint {
       }
     });
 
-    const checks = [gateway, database];
+    const checks = [gateway, railwayBot, database];
     const status = checks.every((check) => check.status === 'healthy') ? 'healthy' : 'unhealthy';
     const checkedAt = new Date().toISOString();
     const details = {

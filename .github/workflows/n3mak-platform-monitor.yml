@@ -6,7 +6,7 @@ on:
     paths:
       - ".github/workflows/n3mak-platform-monitor.yml"
   schedule:
-    - cron: "13 */6 * * *"
+    - cron: "*/30 * * * *"
   workflow_dispatch:
 
 permissions:
@@ -29,7 +29,6 @@ jobs:
             https://n3mak-bot-production.up.railway.app/health)"
           printf '%s\n' "$response"
           grep -q '"status":"ok"' <<< "$response"
-      # /ready validates PostgreSQL and Redis, not just the Express process.
       - name: Check Railway bot readiness
         shell: bash
         run: |

@@ -13,7 +13,7 @@ export async function checkHealthTarget(target, fetchImpl = fetch) {
     } catch (_) {
       // A successful HTTP status without a valid JSON health payload is not healthy.
     }
-    const healthy = response.ok && payload && payload.ok === true;
+    const healthy = response.ok && payload && (payload.ok === true || ["ok", "ready", "healthy"].includes(payload.status));
     return {
       name: target.name,
       status: healthy ? 'healthy' : 'unhealthy',

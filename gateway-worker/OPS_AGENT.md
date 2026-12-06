@@ -19,7 +19,11 @@ the same `n3mak-gateway` D1 database.
 
 ## Inspect status
 
-The latest status is stored in `ops_agent_state` in the existing D1 database:
+The latest status is available through the existing admin authentication gate:
+
+`GET https://n3mak-gateway.n3mak.workers.dev/admin/ops/status`
+
+Send `Authorization: Bearer $ADMIN_TOKEN`. It is also stored in `ops_agent_state` in the existing D1 database:
 
 ```sql
 SELECT status, checked_at, last_alert_at, details_json

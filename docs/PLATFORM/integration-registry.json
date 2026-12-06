@@ -1,0 +1,143 @@
+{
+  "registry_version": 1,
+  "audited_at": "2026-12-06",
+  "canonical_repository": "Namak7678/N3mak_Bot",
+  "policy": {
+    "reuse_existing_resources": true,
+    "paid_resources_require_approval": true,
+    "default_access": "read-only",
+    "never_commit_secrets": true,
+    "verified_requires_end_to_end_test": true
+  },
+  "integrations": [
+    {
+      "id": "telegram_bot",
+      "name": "Existing Telegram bot",
+      "status": "implemented-unverified",
+      "scope": "existing bot only",
+      "next": "Test webhook and command response; preserve token"
+    },
+    {
+      "id": "telegram_radar24",
+      "name": "N3mak Radar24 channel",
+      "status": "connected-unverified",
+      "next": "Verify authorized bilingual publishing"
+    },
+    {
+      "id": "cloudflare_gateway",
+      "name": "N3mak Gateway",
+      "status": "implemented-unverified",
+      "next": "Deploy and test health/models/admin status"
+    },
+    {
+      "id": "cloudflare_d1",
+      "name": "N3mak D1",
+      "status": "implemented-unverified",
+      "next": "Apply migration 0002 and test read/write"
+    },
+    {
+      "id": "cloudflare_ops_workflow",
+      "name": "N3mak Ops Workflow",
+      "status": "blocked",
+      "next": "Add required GitHub Actions secrets and deploy"
+    },
+    {
+      "id": "vercel",
+      "name": "Existing Vercel app/API",
+      "status": "connected-unverified",
+      "next": "Verify deployment, domain, health and database"
+    },
+    {
+      "id": "whop",
+      "name": "Whop payments",
+      "status": "implemented-unverified",
+      "next": "Configure webhook secret and run signed event test"
+    },
+    {
+      "id": "parallel",
+      "name": "Parallel research",
+      "status": "blocked",
+      "next": "Add PARALLEL_API_KEY and N3MAK_RESEARCH_TOKEN securely"
+    },
+    {
+      "id": "radar24_feed",
+      "name": "Radar24 exposure feed",
+      "status": "implemented-unverified",
+      "next": "Verify freshness, schema and publishing"
+    },
+    {
+      "id": "binance_monitor",
+      "name": "Wallet monitoring",
+      "status": "not-authorized",
+      "scope": "read-only signals only; no trading",
+      "next": "Confirm chain and address source before connection"
+    },
+    {
+      "id": "zapier",
+      "name": "Zapier automations",
+      "status": "connected-unverified",
+      "next": "Inventory active Zaps and test existing workflows"
+    },
+    {
+      "id": "google_sheets",
+      "name": "Google Sheets",
+      "status": "connected-unverified",
+      "next": "Verify exact sheet and allowed read/write path"
+    },
+    {
+      "id": "notion_second_brain",
+      "name": "Notion / second brain",
+      "status": "planned",
+      "next": "Identify canonical workspace and test read"
+    },
+    {
+      "id": "windmill",
+      "name": "Windmill",
+      "status": "planned",
+      "next": "Verify existing workspace and jobs"
+    },
+    {
+      "id": "hermes",
+      "name": "Hermes local agent",
+      "status": "connected-unverified",
+      "next": "Verify gateway and Telegram stability on existing Windows host"
+    },
+    {
+      "id": "openmausbot",
+      "name": "OpenMausBot",
+      "status": "connected-unverified",
+      "next": "Verify local health and MCP links; no duplicate bot"
+    },
+    {
+      "id": "sara",
+      "name": "SARA",
+      "status": "implemented-unverified",
+      "next": "Verify actual runtime path and Telegram webhook ownership"
+    },
+    {
+      "id": "social_channels",
+      "name": "YouTube / Instagram / TikTok",
+      "status": "planned",
+      "next": "Authorize existing accounts and test one publishing flow"
+    },
+    {
+      "id": "commerce",
+      "name": "N3mak Commerce",
+      "status": "implemented-unverified",
+      "next": "Verify product, supplier, landed cost and order workflow"
+    },
+    {
+      "id": "shopify_wix",
+      "name": "Shopify / Wix",
+      "status": "planned",
+      "next": "Inspect existing accounts/projects before connecting"
+    }
+  ],
+  "deployment_blockers": [
+    "CLOUDFLARE_API_TOKEN",
+    "CLOUDFLARE_ACCOUNT_ID",
+    "PARALLEL_API_KEY",
+    "N3MAK_RESEARCH_TOKEN"
+  ],
+  "verification_record": []
+}

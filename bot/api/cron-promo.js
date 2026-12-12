@@ -3,6 +3,7 @@
 // with a single daily post (documented limitation, see N3MAK_VERCEL.md).
 const { bot } = require('../src/bot-instance');
 const { postOnce } = require('../src/scheduler');
+const { ensureDbReady } = require('./_init');
 
 module.exports = async (req, res) => {
   // Vercel Cron requests carry this header; reject anything else so the
@@ -12,6 +13,11 @@ module.exports = async (req, res) => {
     return;
   }
   try {
+    try {
+      await ensureDbReady();
+    } catch (dbError) {
+      console.error('[cron-promo] database initialization failed; continuing without persistence:', dbError.message);
+    }
     const result = await postOnce(bot);
     res.status(200).json(result);
   } catch (err) {

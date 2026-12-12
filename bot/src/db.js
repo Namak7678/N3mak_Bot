@@ -1,4 +1,5 @@
 const { Pool } = require('pg');
+const { saveCyberIntelItems: persistCyberIntelItems } = require('./cyber-intel-store');
 
 const pool = new Pool({
   connectionString: process.env.DATABASE_URL,
@@ -62,6 +63,22 @@ async function initDb() {
       source TEXT NOT NULL DEFAULT 'n3mak-radar',
       status TEXT NOT NULL DEFAULT 'new',
       created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+  `);
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS cyber_intel_items (
+      cve_id TEXT PRIMARY KEY,
+      vendor_project TEXT NOT NULL,
+      product TEXT NOT NULL,
+      vulnerability_name TEXT NOT NULL,
+      date_added DATE NOT NULL,
+      due_date DATE,
+      exploitation_status TEXT NOT NULL CHECK (exploitation_status IN ('confirmed')),
+      ransomware_campaign_use TEXT NOT NULL CHECK (ransomware_campaign_use IN ('known', 'no', 'unknown')),
+      short_description TEXT,
+      source_url TEXT NOT NULL,
+      first_seen_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      last_seen_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     );
   `);
   console.log('[db] tables ready');
@@ -137,6 +154,10 @@ async function creditReferralBonus(referrerTelegramId, newUserTelegramId) {
   await creditDeposit(referrerTelegramId, REFERRAL_BONUS_USD, `referral:${newUserTelegramId}`);
 }
 
+async function saveCyberIntelItems(items) {
+  return persistCyberIntelItems(items, pool.query.bind(pool));
+}
+
 async function saveCyberReportLead(telegramUser, fields) {
   const r = await pool.query(
     `INSERT INTO cyber_report_leads
@@ -148,4 +169,4 @@ async function saveCyberReportLead(telegramUser, fields) {
   return r.rows[0];
 }
 
-module.exports = { pool, initDb, upsertUser, getBalance, creditDeposit, creditReferralBonus, getPlatformRevenue, saveCyberReportLead };
+module.exports = { pool, initDb, upsertUser, getBalance, creditDeposit, creditReferralBonus, getPlatformRevenue, saveCyberReportLead, saveCyberIntelItems };

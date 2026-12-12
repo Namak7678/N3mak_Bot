@@ -1,4 +1,7 @@
 require('dotenv').config();
+const { context, trace, SpanStatusCode } = require('@opentelemetry/api');
+const { startTelemetry } = require('./telemetry');
+const telemetryReady = startTelemetry();
 const express = require('express');
 const { Telegraf } = require('telegraf');
 const { pool, initDb, creditDeposit } = require('./db');
@@ -32,6 +35,25 @@ if (!BOT_TOKEN) {
 }
 
 const bot = new Telegraf(BOT_TOKEN);
+
+bot.use(async (ctx, next) => {
+  await telemetryReady;
+  const tracer = trace.getTracer('n3mak-telegram-bot');
+  return tracer.startActiveSpan(
+    'telegram.update',
+    { attributes: { 'messaging.system': 'telegram', 'messaging.operation.name': ctx.updateType } },
+    async (span) => {
+      try {
+        return await context.with(trace.setSpan(context.active(), span), next);
+      } catch (error) {
+        span.setStatus({ code: SpanStatusCode.ERROR });
+        throw error;
+      } finally {
+        span.end();
+      }
+    },
+  );
+});
 
 bot.use(async (ctx, next) => {
   console.log(`[update] ${ctx.updateType} from ${ctx.from?.id || ctx.chat?.id || 'unknown'}`);
@@ -377,13 +399,19 @@ syncBotCommands();
 process.once('uncaughtException', (err) => console.error('[uncaughtException]', err));
 process.once('unhandledRejection', (err) => console.error('[unhandledRejection]', err));
 
-function shutdown(signal) {
+async function shutdown(signal) {
   try {
     // In webhook mode Telegraf polling was never launched, so stop() would throw.
     if (!PUBLIC_URL) bot.stop(signal);
   } catch (err) {
     console.warn('[shutdown] bot stop skipped:', err.message);
   } finally {
+    try {
+      const stopTelemetry = await telemetryReady;
+      await stopTelemetry();
+    } catch (err) {
+      console.error('[telemetry] shutdown failed:', err.message);
+    }
     process.exit(0);
   }
 }

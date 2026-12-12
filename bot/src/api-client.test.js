@@ -1,5 +1,6 @@
 const assert = require('node:assert/strict');
 const { describe, it, afterEach } = require('node:test');
+const { propagation } = require('@opentelemetry/api');
 const { postJsonWithRetry } = require('./api-client');
 
 const originalFetch = global.fetch;
@@ -43,6 +44,40 @@ describe('postJsonWithRetry', () => {
     await assert.rejects(
       postJsonWithRetry({ baseUrl: 'https://api.example.com', secret: 's', payload: {} }),
       /idempotencyKey/,
+    );
+  });
+
+  it('forwards active trace context to the internal API', async () => {
+    let received;
+    propagation.setGlobalPropagator({
+      inject(_context, carrier) {
+        carrier.traceparent = '00-0123456789abcdef0123456789abcdef-0123456789abcdef-01';
+      },
+      extract(context) {
+        return context;
+      },
+      fields() {
+        return ['traceparent'];
+      },
+    });
+    global.fetch = async (_url, options) => {
+      received = options;
+      return new Response(JSON.stringify({ ok: true }), { status: 200 });
+    };
+
+    await postJsonWithRetry({
+      baseUrl: 'https://api.example.com',
+      path: '/api/internal/leads',
+      secret: 'server-secret',
+      payload: { externalKey: 'lead-2' },
+      idempotencyKey: 'lead-2',
+      timeoutMs: 100,
+      maxRetries: 0,
+    });
+
+    assert.equal(
+      received.headers.traceparent,
+      '00-0123456789abcdef0123456789abcdef-0123456789abcdef-01',
     );
   });
 });

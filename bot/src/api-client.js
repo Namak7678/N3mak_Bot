@@ -1,3 +1,5 @@
+const { context, propagation } = require('@opentelemetry/api');
+
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 function normalizedBaseUrl(value) {
@@ -25,12 +27,15 @@ async function postJsonWithRetry({
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), timeoutMs);
     try {
+      const traceHeaders = {};
+      propagation.inject(context.active(), traceHeaders);
       const response = await fetch(`${base}${normalizedPath}`, {
         method: 'POST',
         headers: {
           'content-type': 'application/json',
           'x-n3mak-service-key': secret,
           'idempotency-key': idempotencyKey,
+          ...traceHeaders,
         },
         body: JSON.stringify(payload),
         signal: controller.signal,

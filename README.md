@@ -6,6 +6,10 @@ Telegram + Whop monetization for N3mak AI Gateway.
 
 - Cross-project Parallel research hub, project inventory, secure endpoints and activation checklist: [docs/PLATFORM/PARALLEL_CROSS_PROJECT_INTEGRATION.md](docs/PLATFORM/PARALLEL_CROSS_PROJECT_INTEGRATION.md)
 
+## Optional OpenTelemetry tracing
+
+Set `OTEL_EXPORTER_OTLP_TRACES_ENDPOINT` to a trusted OTLP/HTTP collector to enable traces; it is disabled when empty. Telegram spans include update type only, and the bot forwards W3C trace context on its internal API calls without adding message content or user identifiers.
+
 ## N3mak Radar24 — Cyber Exposure Intelligence
 
 Radar24 is the existing public-source ransomware exposure intelligence stream integrated with the current bot and channel. The bot consumes the existing exposure-index snapshot and publishes bilingual channel briefs.

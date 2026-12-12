@@ -8,6 +8,7 @@ const OFFER = {
   monthly: '$600–1,200/month',
   contact: 'N3mak.team@proton.me',
 };
+const { postJsonWithRetry } = require('./api-client');
 
 // جلسات مؤقتة — البوت يعمل بسيرفر واحد، والذاكرة تُمسح عند إعادة التشغيل.
 // لاحقاً تُنقل الجلسات إلى جدول leads في Postgres عند أول عميل حقيقي.
@@ -78,6 +79,30 @@ function registerRealtorFlow(bot) {
 
     // اكتمل جمع الحقول — تسليم للمالك عبر قناة/مجموعة العمليات إن كانت مضبوطة
     sessions.delete(ctx.from.id);
+    try {
+      await postJsonWithRetry({
+        baseUrl: process.env.BACKEND_API_URL,
+        path: '/api/internal/leads',
+        secret: process.env.N3MAK_INTERNAL_SERVICE_SECRET,
+        idempotencyKey: `realtor:${s.telegramId}:${s.startedAt}`,
+        timeoutMs: Number(process.env.BACKEND_API_TIMEOUT_MS || 3000),
+        maxRetries: Number(process.env.BACKEND_API_RETRY_MAX || 2),
+        payload: {
+          externalKey: `realtor:${s.telegramId}:${s.startedAt}`,
+          source: 'TELEGRAM_REALTOR',
+          telegramId: String(s.telegramId),
+          username: ctx.from.username || '',
+          intent: s.fields.intent || '',
+          budget: s.fields.budget || '',
+          area: s.fields.area || '',
+          timeline: s.fields.timeline || '',
+          startedAt: new Date(s.startedAt).toISOString(),
+        },
+      });
+      console.log('[realtor] lead recorded in backend');
+    } catch (err) {
+      console.error('[realtor] backend lead intake unavailable:', err.message);
+    }
     try {
       if (
         process.env.OPERATIONS_GROUP_ID &&

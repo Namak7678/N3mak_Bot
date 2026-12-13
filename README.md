@@ -12,11 +12,12 @@ Set `OTEL_EXPORTER_OTLP_TRACES_ENDPOINT` to a trusted OTLP/HTTP collector to ena
 
 ## Open-source management agent roles
 
-Set `ADMIN_TELEGRAM_IDS` to a comma-separated allowlist before using the `/ops_status`, `/ops_task`, `/ops_done`, `/ops_block`, `/sales_status`, and `/risk_status` commands.
+Set `ADMIN_TELEGRAM_IDS` to a comma-separated allowlist before using the `/ops_status`, `/ops_task`, `/ops_done`, `/ops_block`, `/sales_status`, `/risk_status`, and `/profit_status` commands.
 
 - Operations Agent: creates, blocks, and completes internal tasks.
 - Sales Agent: summarizes realtor/cyber leads and follow-up tasks.
 - Risk Agent: checks PostgreSQL, API, and bot endpoints without displaying credentials.
+- Finance Agent: reports deposit totals and platform fees from PostgreSQL in read-only mode.
 
 These roles run inside the existing open-source bot and remain fail-safe: they do not publish, spend, refund, or change paid-provider state without a separate human-approved workflow.
 

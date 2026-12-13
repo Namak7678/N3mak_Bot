@@ -396,6 +396,7 @@ async function syncBotCommands() {
       { command: 'ops_block', description: 'إيقاف مهمة — للمسؤولين' },
       { command: 'sales_status', description: 'حالة خط المبيعات — للمسؤولين' },
       { command: 'risk_status', description: 'فحص المخاطر — للمسؤولين' },
+      { command: 'profit_status', description: 'ملخص الإيرادات — للمسؤولين' },
     ]);
     console.log('[bot] setMyCommands ok');
   } catch (err) {

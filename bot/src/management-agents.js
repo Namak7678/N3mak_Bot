@@ -6,6 +6,7 @@ const {
   listManagementTasks,
   updateManagementTask,
   recordAgentRun,
+  getPlatformRevenue,
 } = require('./db');
 const { isFullyConfigured, sendToTopic } = require('./topics');
 
@@ -151,6 +152,30 @@ function registerOperationsAgents(bot) {
       await recordAgentRun('risk', 'completed', 'risk checks completed', { checks });
     } catch (error) {
       await ctx.reply(`تعذر فحص المخاطر: ${escapeHtml(error.message)}`);
+    }
+  });
+
+  bot.command('profit_status', async (ctx) => {
+    if (!(await denyIfUnauthorized(ctx))) return;
+    try {
+      const revenue = await getPlatformRevenue();
+      const lines = [
+        '💰 <b>Finance Agent</b>',
+        `إجمالي الإيداعات: $${Number(revenue.total_deposited).toFixed(2)}`,
+        `رسوم المنصة: $${Number(revenue.total_fees).toFixed(2)}`,
+        `حركات الإيداع: ${revenue.deposit_count}`,
+        '',
+        'عرض قراءة فقط؛ لا تُنفذ مصروفات أو تحولات أو تغييرات سعرية.',
+      ];
+      await ctx.reply(lines.join('\n'), { parse_mode: 'HTML' });
+      await recordAgentRun('finance', 'completed', 'revenue snapshot checked', {
+        totalDeposited: Number(revenue.total_deposited),
+        totalFees: Number(revenue.total_fees),
+        depositCount: revenue.deposit_count,
+      });
+    } catch (error) {
+      await ctx.reply(`تعذر فحص الإيرادات: ${escapeHtml(error.message)}`);
+      await recordAgentRun('finance', 'failed', error.message, {});
     }
   });
 

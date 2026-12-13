@@ -25,15 +25,27 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          if [[ -n "${{ secrets.N3MAK_BOT_HEALTH_URL }}" ]]; then
+            base="${{ secrets.N3MAK_BOT_HEALTH_URL }}"
+          else
+            base="https://n3mak-bot-production.up.railway.app"
+          fi
+          base="${base%/}"
           response="$(curl --fail --silent --show-error --retry 3 --retry-all-errors --max-time 20 \
-            https://n3mak-bot-production.up.railway.app/health)"
+            "${base}/health")"
           printf '%s\n' "$response"
           grep -q '"status":"ok"' <<< "$response"
       - name: Check Railway bot readiness
         shell: bash
         run: |
           set -euo pipefail
+          if [[ -n "${{ secrets.N3MAK_BOT_HEALTH_URL }}" ]]; then
+            base="${{ secrets.N3MAK_BOT_HEALTH_URL }}"
+          else
+            base="https://n3mak-bot-production.up.railway.app"
+          fi
+          base="${base%/}"
           response="$(curl --fail --silent --show-error --retry 3 --retry-all-errors --max-time 20 \
-            https://n3mak-bot-production.up.railway.app/ready)"
+            "${base}/ready")"
           printf '%s\n' "$response"
           grep -q '"status":"ready"' <<< "$response"

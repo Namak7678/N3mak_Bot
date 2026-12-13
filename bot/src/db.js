@@ -104,6 +104,18 @@ async function initDb() {
       finished_at TIMESTAMPTZ
     );
   `);
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS financial_reconciliations (
+      id BIGSERIAL PRIMARY KEY,
+      status TEXT NOT NULL,
+      negative_balances INTEGER NOT NULL DEFAULT 0,
+      fee_mismatches INTEGER NOT NULL DEFAULT 0,
+      incomplete_deposits INTEGER NOT NULL DEFAULT 0,
+      duplicate_sessions INTEGER NOT NULL DEFAULT 0,
+      summary JSONB NOT NULL DEFAULT '{}'::jsonb,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+  `);
   console.log('[db] tables ready');
 }
 
@@ -265,9 +277,53 @@ async function recordAgentRun(role, status, summary, metrics) {
   );
 }
 
+async function reconcileFinanceReadOnly() {
+  const [negativeBalances, feeMismatches, incompleteDeposits, duplicateSessions] =
+    await Promise.all([
+      pool.query(`SELECT COUNT(*)::int AS count FROM users WHERE balance_usd < 0`),
+      pool.query(`
+        SELECT COUNT(*)::int AS count
+        FROM deposits
+        WHERE ABS(amount_usd - fee_usd - credited_usd) > 0.01
+      `),
+      pool.query(`
+        SELECT COUNT(*)::int AS count
+        FROM deposits
+        WHERE status IS NULL OR status <> 'completed' OR credited_usd IS NULL
+      `),
+      pool.query(`
+        SELECT COUNT(*)::int AS count
+        FROM (
+          SELECT stripe_session_id
+          FROM deposits
+          GROUP BY stripe_session_id
+          HAVING COUNT(*) > 1
+        ) duplicates
+      `),
+    ]);
+
+  const snapshot = {
+    negativeBalances: negativeBalances.rows[0].count,
+    feeMismatches: feeMismatches.rows[0].count,
+    incompleteDeposits: incompleteDeposits.rows[0].count,
+    duplicateSessions: duplicateSessions.rows[0].count,
+  };
+  const status = Object.values(snapshot).some((count) => count > 0) ? 'attention' : 'healthy';
+
+  await pool.query(
+    `INSERT INTO financial_reconciliations
+      (status, negative_balances, fee_mismatches, incomplete_deposits, duplicate_sessions, summary)
+     VALUES ($1,$2,$3,$4,$5,$6::jsonb)`,
+    [status, snapshot.negativeBalances, snapshot.feeMismatches,
+      snapshot.incompleteDeposits, snapshot.duplicateSessions, JSON.stringify(snapshot)],
+  );
+
+  return { status, ...snapshot };
+}
+
 module.exports = {
   pool, initDb, upsertUser, getBalance, creditDeposit, creditReferralBonus,
   getPlatformRevenue, saveCyberReportLead, saveRealtorLead,
   createManagementTask, listManagementTasks, updateManagementTask,
-  getAgentMetrics, recordAgentRun,
+  getAgentMetrics, recordAgentRun, reconcileFinanceReadOnly,
 };

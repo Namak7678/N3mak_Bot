@@ -28,6 +28,16 @@ services:
           property: connectionString
       - key: PUBLIC_URL
         sync: false
+      - key: ADMIN_TELEGRAM_IDS
+        sync: false
+      - key: BACKEND_API_URL
+        sync: false
+      - key: N3MAK_INTERNAL_SERVICE_SECRET
+        sync: false
+      - key: N8N_WEBHOOK_URL
+        sync: false
+      - key: N8N_WEBHOOK_SECRET
+        sync: false
       - key: WHOP_WEBHOOK_URL
         sync: false
       - key: WHOP_PIONEER_CHECKOUT_URL

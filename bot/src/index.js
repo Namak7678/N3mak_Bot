@@ -397,6 +397,7 @@ async function syncBotCommands() {
       { command: 'sales_status', description: 'حالة خط المبيعات — للمسؤولين' },
       { command: 'risk_status', description: 'فحص المخاطر — للمسؤولين' },
       { command: 'profit_status', description: 'ملخص الإيرادات — للمسؤولين' },
+      { command: 'profit_reconcile', description: 'موازنة مالية قراءة فقط — للمسؤولين' },
     ]);
     console.log('[bot] setMyCommands ok');
   } catch (err) {

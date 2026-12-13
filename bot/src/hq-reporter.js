@@ -6,6 +6,7 @@
 // but it logs once so the ops team knows it is off.
 const cron = require('node-cron');
 const { sendToTopic, isFullyConfigured } = require('./topics');
+const { getAgentMetrics } = require('./db');
 
 function todayLabel() {
   return new Intl.DateTimeFormat('en-GB', { dateStyle: 'full', timeZone: 'UTC' }).format(new Date());
@@ -42,6 +43,20 @@ function buildHealthCheck(checks) {
   return lines.join('\n');
 }
 
+async function probeUrl(url, label) {
+  if (!url) return [label, false];
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 5000);
+  try {
+    const response = await fetch(url, { signal: controller.signal, cache: 'no-store' });
+    return [label, response.ok];
+  } catch {
+    return [label, false];
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 function startHqReporter(bot) {
   if (!isFullyConfigured()) {
     console.log('[hq-reporter] topics not configured (TOPIC_IDS/OPERATIONS_GROUP_ID) — reporter disabled');
@@ -51,7 +66,22 @@ function startHqReporter(bot) {
   // 20:00 UTC executive report -> #war-room
   cron.schedule('0 20 * * *', async () => {
     try {
-      await sendToTopic(bot.telegram, 'war-room', process.env.HQ_DAILY_REPORT_TEXT || '📢 التقرير اليومي لم يُزوَّد بنص من مصدر البيانات (HQ_DAILY_REPORT_TEXT).');
+      let report = process.env.HQ_DAILY_REPORT_TEXT;
+      if (!report) {
+        const metrics = await getAgentMetrics();
+        report = buildDailyReport({
+          completed: ['فحص المنظومة مجدول'],
+          inProgress: [`متابعة ${Object.values(metrics.realtorLeads || {}).reduce((sum, value) => sum + value, 0)} عميل عقاري`],
+          blocked: Object.entries(metrics.tasks || {})
+            .filter(([status]) => status === 'blocked')
+            .map(([status, count]) => `${count} مهمة ${status}`),
+          numbers: {
+            users: metrics.users,
+            tasks: Object.values(metrics.tasks || {}).reduce((sum, value) => sum + value, 0),
+          },
+        });
+      }
+      await sendToTopic(bot.telegram, 'war-room', report);
       console.log('[hq-reporter] 20:00 UTC report posted to #war-room');
     } catch (err) {
       console.error('[hq-reporter] report failed:', err.message);
@@ -61,11 +91,11 @@ function startHqReporter(bot) {
   // 09:00 UTC health check -> #quality
   cron.schedule('0 9 * * *', async () => {
     try {
-      const checks = [
-        ['السيرفر يعمل (/health)', true],
-        ['العقل الثاني متاح (GitHub)', true],
-        ['مواضيع الغرفة مكتملة', true],
-      ];
+      const checks = await Promise.all([
+        probeUrl(process.env.PUBLIC_URL ? `${process.env.PUBLIC_URL.replace(/\/+$/, '')}/health` : '', 'السيرفر والبوت'),
+        probeUrl(process.env.BACKEND_API_URL ? `${process.env.BACKEND_API_URL.replace(/\/+$/, '')}/health/ready` : '', 'API والـ Redis/DB'),
+        Promise.resolve(['مواضيع الغرفة مكتملة', isFullyConfigured()]),
+      ]);
       await sendToTopic(bot.telegram, 'quality', buildHealthCheck(checks));
       console.log('[hq-reporter] 09:00 UTC health check posted to #quality');
     } catch (err) {

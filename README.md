@@ -10,6 +10,16 @@ Telegram + Whop monetization for N3mak AI Gateway.
 
 Set `OTEL_EXPORTER_OTLP_TRACES_ENDPOINT` to a trusted OTLP/HTTP collector to enable traces; it is disabled when empty. Telegram spans include update type only, and the bot forwards W3C trace context on its internal API calls without adding message content or user identifiers.
 
+## Open-source management agent roles
+
+Set `ADMIN_TELEGRAM_IDS` to a comma-separated allowlist before using the `/ops_status`, `/ops_task`, `/ops_done`, `/ops_block`, `/sales_status`, and `/risk_status` commands.
+
+- Operations Agent: creates, blocks, and completes internal tasks.
+- Sales Agent: summarizes realtor/cyber leads and follow-up tasks.
+- Risk Agent: checks PostgreSQL, API, and bot endpoints without displaying credentials.
+
+These roles run inside the existing open-source bot and remain fail-safe: they do not publish, spend, refund, or change paid-provider state without a separate human-approved workflow.
+
 ## N3mak Radar24 — Cyber Exposure Intelligence
 
 Radar24 is the existing public-source ransomware exposure intelligence stream integrated with the current bot and channel. The bot consumes the existing exposure-index snapshot and publishes bilingual channel briefs.

@@ -16,6 +16,7 @@ const { verifyWebhookEvent } = require('./payments');
 const starsPayments = require('./starsPayments');
 const blueprints = require('./blueprints');
 const { evaluateReadiness } = require('./readiness');
+const { registerOperationsAgents } = require('./management-agents');
 
 let databaseInitialized = false;
 
@@ -76,6 +77,7 @@ bot.use(async (ctx, next) => {
 });
 
 registerCommands(bot);
+registerOperationsAgents(bot);
 // ADR-011: /realtor flow. Registered AFTER commands so command handlers
 // win; its bot.on('text') middleware passes through via next() when the
 // user has no active realtor session — zero impact on existing behavior.
@@ -388,6 +390,12 @@ async function syncBotCommands() {
       { command: 'portfolio', description: 'الرصيد' },
       { command: 'help', description: 'الأوامر' },
       { command: 'support', description: 'الدعم' },
+      { command: 'ops_status', description: 'حالة المشغل — للمسؤولين' },
+      { command: 'ops_task', description: 'إنشاء مهمة تشغيلية — للمسؤولين' },
+      { command: 'ops_done', description: 'إتمام مهمة — للمسؤولين' },
+      { command: 'ops_block', description: 'إيقاف مهمة — للمسؤولين' },
+      { command: 'sales_status', description: 'حالة خط المبيعات — للمسؤولين' },
+      { command: 'risk_status', description: 'فحص المخاطر — للمسؤولين' },
     ]);
     console.log('[bot] setMyCommands ok');
   } catch (err) {

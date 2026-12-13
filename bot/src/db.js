@@ -64,6 +64,46 @@ async function initDb() {
       created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     );
   `);
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS realtor_leads (
+      id BIGSERIAL PRIMARY KEY,
+      telegram_id BIGINT NOT NULL,
+      username TEXT,
+      intent TEXT,
+      budget TEXT,
+      area TEXT,
+      timeline TEXT,
+      external_key TEXT UNIQUE,
+      status TEXT NOT NULL DEFAULT 'new',
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+  `);
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS management_tasks (
+      id BIGSERIAL PRIMARY KEY,
+      role TEXT NOT NULL,
+      title TEXT NOT NULL,
+      status TEXT NOT NULL DEFAULT 'open',
+      owner TEXT,
+      source TEXT,
+      external_key TEXT UNIQUE,
+      created_by BIGINT,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+  `);
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS agent_runs (
+      id BIGSERIAL PRIMARY KEY,
+      agent_role TEXT NOT NULL,
+      status TEXT NOT NULL,
+      summary TEXT,
+      metrics JSONB NOT NULL DEFAULT '{}'::jsonb,
+      started_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      finished_at TIMESTAMPTZ
+    );
+  `);
   console.log('[db] tables ready');
 }
 
@@ -148,4 +188,86 @@ async function saveCyberReportLead(telegramUser, fields) {
   return r.rows[0];
 }
 
-module.exports = { pool, initDb, upsertUser, getBalance, creditDeposit, creditReferralBonus, getPlatformRevenue, saveCyberReportLead };
+async function saveRealtorLead(telegramUser, fields, externalKey) {
+  const r = await pool.query(
+    `INSERT INTO realtor_leads
+      (telegram_id, username, intent, budget, area, timeline, external_key)
+     VALUES ($1,$2,$3,$4,$5,$6,$7)
+     ON CONFLICT (external_key) DO UPDATE
+      SET username = EXCLUDED.username,
+          intent = EXCLUDED.intent,
+          budget = EXCLUDED.budget,
+          area = EXCLUDED.area,
+          timeline = EXCLUDED.timeline,
+          updated_at = NOW()
+     RETURNING id, created_at`,
+    [telegramUser.id, telegramUser.username || null, fields.intent || null,
+      fields.budget || null, fields.area || null, fields.timeline || null, externalKey],
+  );
+  return r.rows[0];
+}
+
+async function createManagementTask({ role, title, owner, source, externalKey, createdBy }) {
+  const r = await pool.query(
+    `INSERT INTO management_tasks (role, title, owner, source, external_key, created_by)
+     VALUES ($1,$2,$3,$4,$5,$6)
+     ON CONFLICT (external_key) DO UPDATE SET updated_at = NOW()
+     RETURNING id, status, created_at`,
+    [role, title, owner || null, source || null, externalKey, createdBy || null],
+  );
+  return r.rows[0];
+}
+
+async function listManagementTasks(limit = 20) {
+  const r = await pool.query(
+    `SELECT id, role, title, status, owner, source, created_at, updated_at
+     FROM management_tasks
+     WHERE status <> 'done'
+     ORDER BY CASE status WHEN 'blocked' THEN 0 WHEN 'open' THEN 1 ELSE 2 END,
+              created_at DESC
+     LIMIT $1`,
+    [limit],
+  );
+  return r.rows;
+}
+
+async function updateManagementTask(id, status, owner) {
+  const r = await pool.query(
+    `UPDATE management_tasks
+     SET status = $2, owner = COALESCE($3, owner), updated_at = NOW()
+     WHERE id = $1
+     RETURNING id, role, title, status, owner`,
+    [id, status, owner || null],
+  );
+  return r.rows[0] || null;
+}
+
+async function getAgentMetrics() {
+  const [tasks, realtor, cyber, users] = await Promise.all([
+    pool.query(`SELECT status, COUNT(*)::int AS count FROM management_tasks GROUP BY status`),
+    pool.query(`SELECT status, COUNT(*)::int AS count FROM realtor_leads GROUP BY status`),
+    pool.query(`SELECT status, COUNT(*)::int AS count FROM cyber_report_leads GROUP BY status`),
+    pool.query(`SELECT COUNT(*)::int AS count FROM users`),
+  ]);
+  return {
+    tasks: Object.fromEntries(tasks.rows.map((row) => [row.status, row.count])),
+    realtorLeads: Object.fromEntries(realtor.rows.map((row) => [row.status, row.count])),
+    cyberLeads: Object.fromEntries(cyber.rows.map((row) => [row.status, row.count])),
+    users: users.rows[0].count,
+  };
+}
+
+async function recordAgentRun(role, status, summary, metrics) {
+  await pool.query(
+    `INSERT INTO agent_runs (agent_role, status, summary, metrics, finished_at)
+     VALUES ($1,$2,$3,$4,NOW())`,
+    [role, status, summary, JSON.stringify(metrics || {})],
+  );
+}
+
+module.exports = {
+  pool, initDb, upsertUser, getBalance, creditDeposit, creditReferralBonus,
+  getPlatformRevenue, saveCyberReportLead, saveRealtorLead,
+  createManagementTask, listManagementTasks, updateManagementTask,
+  getAgentMetrics, recordAgentRun,
+};

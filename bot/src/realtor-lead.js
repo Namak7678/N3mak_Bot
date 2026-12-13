@@ -10,6 +10,18 @@ const OFFER = {
 };
 const { postJsonWithRetry } = require('./api-client');
 const { dispatchWorkflowEvent } = require('./workflow-event');
+const { saveRealtorLead, createManagementTask } = require('./db');
+
+async function createRealtorFollowUpTask(lead) {
+  await createManagementTask({
+    role: 'sales',
+    title: `متابعة عميل عقاري: ${lead.fields.area || 'US/Canada'} — ${lead.fields.intent || 'lead'}`,
+    owner: 'Sales agent',
+    source: 'telegram-realtor',
+    externalKey: `task-realtor:${lead.telegramId}:${lead.startedAt}`,
+    createdBy: lead.telegramId,
+  });
+}
 
 // جلسات مؤقتة — البوت يعمل بسيرفر واحد، والذاكرة تُمسح عند إعادة التشغيل.
 // لاحقاً تُنقل الجلسات إلى جدول leads في Postgres عند أول عميل حقيقي.
@@ -80,6 +92,13 @@ function registerRealtorFlow(bot) {
 
     // اكتمل جمع الحقول — تسليم للمالك عبر قناة/مجموعة العمليات إن كانت مضبوطة
     sessions.delete(ctx.from.id);
+    const leadExternalKey = `realtor:${s.telegramId}:${s.startedAt}`;
+    try {
+      await saveRealtorLead(ctx.from, s.fields, leadExternalKey);
+      await createRealtorFollowUpTask(s);
+    } catch (err) {
+      console.error('[realtor] local lead storage unavailable:', err.message);
+    }
     try {
       await postJsonWithRetry({
         baseUrl: process.env.BACKEND_API_URL,

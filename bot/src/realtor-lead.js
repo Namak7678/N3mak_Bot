@@ -9,6 +9,7 @@ const OFFER = {
   contact: 'N3mak.team@proton.me',
 };
 const { postJsonWithRetry } = require('./api-client');
+const { dispatchWorkflowEvent } = require('./workflow-event');
 
 // جلسات مؤقتة — البوت يعمل بسيرفر واحد، والذاكرة تُمسح عند إعادة التشغيل.
 // لاحقاً تُنقل الجلسات إلى جدول leads في Postgres عند أول عميل حقيقي.
@@ -102,6 +103,30 @@ function registerRealtorFlow(bot) {
       console.log('[realtor] lead recorded in backend');
     } catch (err) {
       console.error('[realtor] backend lead intake unavailable:', err.message);
+    }
+    try {
+      const workflowResult = await dispatchWorkflowEvent({
+        url: process.env.N8N_WEBHOOK_URL,
+        secret: process.env.N8N_WEBHOOK_SECRET,
+        idempotencyKey: `realtor:${s.telegramId}:${s.startedAt}`,
+        timeoutMs: Number(process.env.N8N_WEBHOOK_TIMEOUT_MS || 3000),
+        maxRetries: Number(process.env.N8N_WEBHOOK_RETRY_MAX || 2),
+        event: {
+          eventType: 'lead.realtor.created',
+          externalKey: `realtor:${s.telegramId}:${s.startedAt}`,
+          source: 'TELEGRAM_REALTOR',
+          telegramId: String(s.telegramId),
+          username: ctx.from.username || '',
+          intent: s.fields.intent || '',
+          budget: s.fields.budget || '',
+          area: s.fields.area || '',
+          timeline: s.fields.timeline || '',
+          collectedAt: new Date(s.startedAt).toISOString(),
+        },
+      });
+      if (workflowResult.delivered) console.log('[realtor] lead dispatched to n8n');
+    } catch (err) {
+      console.error('[realtor] n8n workflow unavailable:', err.message);
     }
     try {
       if (

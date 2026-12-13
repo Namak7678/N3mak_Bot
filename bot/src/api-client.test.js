@@ -50,14 +50,15 @@ describe('postJsonWithRetry', () => {
   it('forwards active trace context to the internal API', async () => {
     let received;
     propagation.setGlobalPropagator({
-      inject(_context, carrier) {
-        carrier.traceparent = '00-0123456789abcdef0123456789abcdef-0123456789abcdef-01';
+      inject(_context, carrier, setter) {
+        setter.set(carrier, 'traceparent', '00-0123456789abcdef0123456789abcdef-0123456789abcdef-01');
+        setter.set(carrier, 'baggage', 'user.id=private');
       },
       extract(context) {
         return context;
       },
       fields() {
-        return ['traceparent'];
+        return ['traceparent', 'baggage'];
       },
     });
     global.fetch = async (_url, options) => {
@@ -79,5 +80,6 @@ describe('postJsonWithRetry', () => {
       received.headers.traceparent,
       '00-0123456789abcdef0123456789abcdef-0123456789abcdef-01',
     );
+    assert.equal(received.headers.baggage, undefined);
   });
 });

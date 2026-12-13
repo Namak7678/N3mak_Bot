@@ -28,7 +28,11 @@ async function postJsonWithRetry({
     const timer = setTimeout(() => controller.abort(), timeoutMs);
     try {
       const traceHeaders = {};
-      propagation.inject(context.active(), traceHeaders);
+      propagation.inject(context.active(), traceHeaders, {
+        set(carrier, key, value) {
+          if (key === 'traceparent' || key === 'tracestate') carrier[key] = value;
+        },
+      });
       const response = await fetch(`${base}${normalizedPath}`, {
         method: 'POST',
         headers: {

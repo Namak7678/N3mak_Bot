@@ -30,7 +30,7 @@ export default function CyberReportPage() {
             اطلب مراجعة أولية لإشارات التعرض السيبراني المنشورة علناً باسم شركتك أو نطاقها.
             يبدأ الطلب مجاناً، ولا تحتاج إلى مشاركة كلمات مرور أو ملفات داخلية أو بيانات حساسة.
           </p>
-          <a href={TELEGRAM_INTAKE} target="_blank" rel="noreferrer" style={styles.cta}>
+          <a href={TELEGRAM_INTAKE} target="_blank" rel="noreferrer" aria-label="ابدأ طلب مراجعة التعرض السيبراني عبر تيليجرام" style={styles.cta}>
             ابدأ طلب المراجعة المجانية عبر تيليجرام
           </a>
           <div style={styles.grid}>

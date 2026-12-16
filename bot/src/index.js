@@ -15,6 +15,7 @@ const { startHqReporter } = require('./hq-reporter'); // D14: 09:00/20:00 UTC in
 const { verifyWebhookEvent } = require('./payments');
 const starsPayments = require('./starsPayments');
 const blueprints = require('./blueprints');
+const agentTaskStore = require('./agents/agent-task-store');
 const { evaluateReadiness } = require('./readiness');
 const { registerOperationsAgents } = require('./management-agents');
 
@@ -365,6 +366,7 @@ async function connectWithRetry(name, fn, attempt = 1) {
 
 connectWithRetry('db', async () => {
   await initDb();
+  await agentTaskStore.ensureSchema();
   databaseInitialized = true;
 });
 

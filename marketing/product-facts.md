@@ -1,66 +1,68 @@
 # N3mak AI Gateway — product facts
 
-Sources: bot code (`bot/src/whop.js`, `bot/src/fulfillment/whopFulfill.js`, `bot/src/commands.js`), store/buy pages, Whop product page `https://whop.com/n3mak-ai-gateway`, marketing notes that repeat the same checkout IDs. Anything not stated there is marked **not defined**.
+Sources: `gateway-worker/src/worker.js`, `bot/src/whop.js`, `bot/src/fulfillment/whopFulfill.js`, the live store, and the live Whop checkout. This file distinguishes the current Cloudflare Worker path from the legacy bot/OmniRoute path.
 
 ## Plans & checkout
 
 | Plan | Price | Checkout | Plan ID |
 |------|-------|----------|---------|
-| Pioneer | $3 | https://whop.com/checkout/plan_n2uiwphhI5YG7 | `plan_n2uiwphhI5YG7` |
-| Starter | $9 (promo code `first9` / `FIRST9` → $6) | https://whop.com/checkout/plan_IkWmnOwW1ShYY | `plan_IkWmnOwW1ShYY` |
+| Pioneer | $3 one-time | https://whop.com/checkout/plan_n2uiwphhI5YG7 | `plan_n2uiwphhI5YG7` |
+| Starter | $9 (promo `first9` / `FIRST9` may reduce it to $6) | https://whop.com/checkout/plan_IkWmnOwW1ShYY | `plan_IkWmnOwW1ShYY` |
 | Pro | $49 | https://whop.com/checkout/plan_SrqGnbkktuOUc | `plan_SrqGnbkktuOUc` |
 
+- Primary public checkout verified: Pioneer checkout page loads and displays **$3.00 one-time**.
 - Bot: https://t.me/N3mak_bot (`/buy`, `/pricing`, `/whop`)
-- Store: https://n3mak-buy.vercel.app/ — **live AI Gateway copy confirmed 2026-11-06** (no longer the old “سوق الموارد” marketplace page)
-- Whop product page still contains older wording that says “instant” — **do not repeat “instant” in new marketing**; prefer the live store timing below
-- Pioneer seat / capacity limit: **not shown on the live Whop checkout** for `plan_n2uiwphhI5YG7` as of **2026-11-06** (owner check). Do **not** claim “10 seats” or any seat cap in marketing.
-- **Marketing focus (2026-11-06):** promote **Pioneer $3 only**. Starter / Pro remain in the product/backend table below but are **paused in marketing** until they offer a real difference over Pioneer.
+- Store: https://n3mak-buy.vercel.app/ — live HTTP 200; current copy says delivery within a few hours.
+- Whop product page still has stale copy claiming instant delivery and old posts claiming “10 seats”. Do not repeat either claim.
+- Marketing focus: promote **Pioneer $3 only** until higher tiers have a clear buyer-facing differentiation. Starter and Pro remain configured but are not the lead offer.
+- No seat/capacity limit is verified. Do not claim a seat cap.
 
-## Delivery timing (live store)
+## Buyer-facing delivery promise
 
-- **Live (public store copy):** the key arrives through `@N3mak_bot` **within a few hours** of payment on Whop.
-- Exact Arabic on store: «يصلك المفتاح عبر @N3mak_bot خلال ساعات قليلة بعد الدفع على Whop»
-- **Source:** live store page https://n3mak-buy.vercel.app/ , checked **2026-11-06**
-- **Owner approved:** **2026-11-06** — marketing may state this delivery timing as live policy.
-- **Never say instant / فوري**
+- Current store wording: key delivered through `@N3mak_bot` within a few hours after Whop payment.
+- Do not say “instant / فوري”. The Whop product page and older social posts still contain stale instant-delivery wording and must be corrected in Whop when authenticated access is available.
+- Owner-approved refund policy (2026-11-06): full refund if the key does not arrive within 24 hours after confirmed payment, or if the delivered key fails authentication/API access after the buyer contacts support with the Whop receipt and Telegram username. Automated refund tooling is not verified.
 
-## Per-plan limits (rate, tokens, models)
+## Current Cloudflare Worker gateway
 
-Enforced in OmniRoute at mint time (`tierLimits.js` / `mint_omni_key.py`):
+- Public API base: `https://n3mak-gateway.n3mak.workers.dev/v1`.
+- Health endpoint: `GET https://n3mak-gateway.n3mak.workers.dev/health` returned HTTP 200 in the latest edge triage.
+- Buyer keys are `n3k_…`, hashed in D1; paid plans are minted by the Worker.
+- Current Worker limits in `gateway-worker/src/worker.js`:
 
-| | Pioneer $3 | Starter $9 | Pro $49 |
-|--|------------|------------|---------|
-| `max_requests_per_day` | 200 | 1,000 | 10,000 |
-| `max_requests_per_minute` | 5 | 20 | 60 |
-| Models | restricted free/CFP (`cfp/*` + listed aliases) | free + mid-tier CFP list | `model_access_mode=all` |
-| `daily_usage_limit_usd` | $0.50 | $3 | $20 |
+| Plan | Requests/day | Requests/minute | Models | Max output tokens |
+|------|--------------|-----------------|--------|-------------------|
+| Pioneer | 200 | 5 | `gpt-oss-20b`, `llama-3.1-8b` | 1,024 |
+| Starter | 1,000 | 20 | Pioneer models + `gpt-oss-120b`, `mistral-small-3.1-24b`, `qwen2.5-coder-32b` | 4,096 |
+| Pro | 10,000 | 60 | all models in the Worker `MODELS` map | 8,192 |
 
-- Default model in fulfillment message: `cfp/openai/gpt-oss-20b`.
-- Buyer-facing model + limits page: **not published** → keep as open before-posting item.
+- The Worker currently uses Cloudflare Workers AI model IDs. Do not describe the current Worker fulfilment path as OmniRoute or promise the older CFP model list / USD daily usage caps unless the production deployment is independently confirmed to use that legacy path.
+- Demo endpoint: `POST https://n3mak-gateway.n3mak.workers.dev/v1/demo/chat`, anonymous, rate-limited (1 request/minute and 3/day per IP; global cap defaults to 300/day). This is the lowest-friction product demo; never expose buyer keys in the demo.
 
-## Refund policy
+## Whop webhook — authoritative endpoint to configure
 
-- **Live policy (owner approved 2026-11-06):** Full refund if the OmniRoute API key does not arrive within 24 hours of a confirmed Whop payment, or if a delivered key does not work (auth failure / cannot call the gateway) after the buyer contacts support with the Whop receipt and Telegram username.
-- Marketing may state this refund policy as live.
-- Note: may not yet be wired into bot copy, Whop product page HTML, or automated refund tooling — still the approved public promise as of 2026-11-06.
+- Configure Whop to send events to **`https://n3mak-gateway.n3mak.workers.dev/webhooks/whop`**.
+- This is the Cloudflare Worker route in `gateway-worker/src/worker.js`; it verifies Standard Webhooks HMAC-SHA256 using Worker secret `WHOP_WEBHOOK_SECRET`.
+- Supported event names include `payment.succeeded`, `membership.activated`, and `membership.went_valid` (plus underscore aliases).
+- The handler maps the three plan IDs above, deduplicates fulfillment by membership ID in D1, mints a buyer key, sends the buyer a Telegram DM when `telegram_id` is present in checkout metadata, and sends the owner a sale notice when `OWNER_TELEGRAM_ID` is configured.
+- The Worker route is distinct from the legacy bot endpoint `POST /webhooks/whop` on the bot server. Do not point Whop at a dead desktop/quick-tunnel URL or assume the legacy bot listener is the active route.
+- **Not yet verified:** the production Worker secret is configured, Whop's dashboard points to this exact URL, the correct event subscriptions are enabled, and an end-to-end live payment triggers delivery. A public health HTTP 200 does not prove webhook configuration or payment fulfillment.
 
-## How to upgrade from Pioneer
+## Legacy bot/OmniRoute fulfillment
 
-- Bot UI: `/buy` shows Pioneer, Starter, and Pro Whop checkout buttons; fulfillment message says `للترقية: /buy على @N3mak_bot`.
-- No automated in-app upgrade/proration path: **not defined** (buyer opens the higher Whop checkout).
-- Marketing PLAN.md mentions “ترقية من Pioneer إلى Pro” as a follow-up action; no technical upgrade webhook beyond buying another plan.
+- `bot/src/fulfillment/whopFulfill.js` contains a separate legacy fulfillment implementation that can mint OmniRoute keys.
+- It is not the same as the current Worker implementation. Do not mix the legacy OmniRoute tier limits, key format, delivery logs, or local fulfillment files with the Worker/D1 records.
+- Use the Cloudflare Worker path as the current intended public buyer gateway unless a live deployment inspection proves otherwise.
 
-## Fulfillment (as implemented)
+## Open verification items
 
-- Endpoint: `POST /webhooks/whop` on the bot.
-- Allowed plan IDs: Pioneer + Starter + Pro (above). Disallowed: `plan_UKIjanDMOoEGV`.
-- Delivery mechanism: mint OmniRoute key → Telegram DM only if `telegram_id` is present in Whop metadata; otherwise key is recorded under `/tmp/n3mak-fulfillments/`.
-- Public timing claim for buyers: use the **live store** wording (within a few hours via @N3mak_bot) — never “instant”.
-- Public webhook reachability requires a live `PUBLIC_URL` / Whop webhook target; a dead Cloudflare tunnel URL does not receive events.
+1. Confirm Whop webhook URL and event subscriptions in the seller dashboard.
+2. Confirm Worker secret `WHOP_WEBHOOK_SECRET` exists without exposing its value.
+3. Confirm `TELEGRAM_BOT_TOKEN` and `OWNER_TELEGRAM_ID` Worker bindings are present.
+4. Perform one owner-authorized live test purchase only if explicitly approved; otherwise verify with a Whop test event if supported by the configured account.
+5. Confirm D1 `fulfillments` and `api_keys` records after a valid event, and confirm buyer + owner Telegram delivery.
+6. Confirm actual paid transactions in Whop seller analytics. Do not infer revenue from page visits, checkout opens, or test events.
 
 ## Assets
 
-- Logo: `/workspace/N3mak_Bot/marketing/assets/logo-512.png`
-- Store screenshot (current): `/workspace/N3mak_Bot/marketing/assets/store-home.png`
-- Previous screenshot kept as: `/workspace/N3mak_Bot/marketing/assets/store-home-old.png`
-- Maker identity: **N3mak team** (no personal names)
+- Maker identity: **N3mak team** (no personal names).

@@ -33,6 +33,14 @@ Visit (or the assistant will call this for you):
 This registers the Telegram webhook to point at `/api/telegram`. Safe to
 re-run any time (e.g. after the deployment URL changes).
 
+## Health monitoring
+
+- `/health` is a read-only liveness endpoint.
+- `/ready` checks PostgreSQL and, when configured, Redis without changing the schema.
+- The GitHub heartbeat checks both endpoints every five minutes using the
+  `n3mak-bot-s7x3.vercel.app` production alias. Set the repository secret
+  `N3MAK_BOT_HEALTH_URL` only if the production domain changes.
+
 ## Local/Railway path unaffected
 
 `src/index.js` (used by Railway) still works exactly as before — polling

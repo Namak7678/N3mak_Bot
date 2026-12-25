@@ -4,6 +4,8 @@
   "routes": [
     { "src": "^/$", "dest": "/api/health.js" },
     { "src": "^/health$", "dest": "/api/health.js" },
+    { "src": "^/ready$", "dest": "/api/ready.js" },
+    { "src": "^/api/ready/?$", "dest": "/api/ready.js" },
     { "src": "^/stats$", "dest": "/api/stats.js" },
     { "src": "^/webhook/stripe/?$", "dest": "/api/stripe-webhook.js" },
     { "src": "^/stripe-webhook/?$", "dest": "/api/stripe-webhook.js" },

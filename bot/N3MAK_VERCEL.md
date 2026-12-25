@@ -37,9 +37,11 @@ re-run any time (e.g. after the deployment URL changes).
 
 - `/health` is a read-only liveness endpoint.
 - `/ready` checks PostgreSQL and, when configured, Redis without changing the schema.
-- The GitHub heartbeat checks both endpoints every five minutes using the
-  `n3mak-bot-s7x3.vercel.app` production alias. Set the repository secret
-  `N3MAK_BOT_HEALTH_URL` only if the production domain changes.
+- The GitHub heartbeat resolves the current successful Vercel production
+  deployment from GitHub, then checks both endpoints every five minutes. Set
+  the repository secret `N3MAK_BOT_HEALTH_URL` only to override discovery.
+- The public health response reports webhook status without returning its URL
+  or Telegram's error text.
 
 ## Local/Railway path unaffected
 

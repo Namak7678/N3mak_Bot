@@ -30,7 +30,7 @@ test('routes task categories to existing gateway task classes', () => {
 test('passes bounded provenance evidence to the model as untrusted source data', async () => {
   let request;
   const adapter = createN3makAgentAdapter({
-    isEnabled: () => true,
+    isFreeEnabled: () => true,
     chat: async (messages, options) => {
       request = { messages, options };
       return JSON.stringify({ status: 'completed', summary: 'Reviewed source.', claims: [], proposedActions: [] });
@@ -60,12 +60,12 @@ test('passes bounded provenance evidence to the model as untrusted source data',
 test('refuses to call the model client when the configured adapter is disabled', async () => {
   let called = false;
   const adapter = createN3makAgentAdapter({
-    isEnabled: () => false,
+    isFreeEnabled: () => false,
     chat: async () => { called = true; return '{}'; },
   });
   await assert.rejects(adapter({
     task: { objective: 'Test', taskType: 'research' },
     role: 'researcher',
-  }), /N3MAK_LLM_DISABLED/);
+  }), /N3MAK_FREE_LLM_DISABLED/);
   assert.equal(called, false);
 });

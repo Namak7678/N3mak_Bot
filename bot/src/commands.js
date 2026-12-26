@@ -75,6 +75,7 @@ function startKeyboard() {
     { text: '🤖 اسأل /ask', callback_data: 'menu:ask_hint' },
     { text: '📋 الأوامر', callback_data: 'menu:help' },
   ]);
+  rows.push([{ text: '🎬 فيديو منظومة نعمك', callback_data: 'menu:promo' }]);
   rows.push([{ text: '🛟 الدعم', callback_data: 'menu:support' }]);
   return { inline_keyboard: rows };
 }
@@ -159,6 +160,7 @@ function helpText() {
 }
 
 function registerCommands(bot) {
+  const promoVideoUrl = 'https://www.canva.com/V/VAHeyyInLaY?utm_source=OC-AaBlKrqBJJNF&utm_medium=referral&utm_campaign=agent_connector_create_video_asset_opened&utm_term=57caaadf-5769-48c7-9eb9-6d590cdd502b';
   bot.start(async (ctx) => {
     const payload = String(ctx.startPayload || '').trim();
     const isRadarEntry = ['radar', 'radar_page'].includes(payload.toLowerCase());
@@ -321,6 +323,25 @@ function registerCommands(bot) {
       await ctx.reply('تعذّر إنشاء التجربة الآن. حاول بعد دقيقة أو /support.');
     }
   }
+
+  async function sendPromo(ctx) {
+    await ctx.reply(
+      '🎬 <b>منظومة نعمك الرقمية | N3mak</b>\n' +
+      'تعرّف على N3mak Select وN3mak Radar24 وSARA وGHOSTFORCE OS وOpportunity Hunter.\n\n' +
+      '<i>Watch the N3mak ecosystem introduction video.</i>',
+      {
+        parse_mode: 'HTML',
+        link_preview_options: { is_disabled: true },
+        reply_markup: { inline_keyboard: [[{ text: '▶ مشاهدة الفيديو / Watch video', url: promoVideoUrl }]] },
+      }
+    );
+  }
+
+  bot.command('promo', (ctx) => sendPromo(ctx));
+  bot.action('menu:promo', async (ctx) => {
+    await ctx.answerCbQuery().catch(() => {});
+    await sendPromo(ctx);
+  });
 
   bot.command('buy', (ctx) => sendBuy(ctx));
   bot.command('pricing', (ctx) => sendBuy(ctx));

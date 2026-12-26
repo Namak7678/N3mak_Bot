@@ -19,12 +19,13 @@ function escapeHtml(value) {
 }
 
 function authorizedAdminIds() {
-  return new Set(
-    String(process.env.ADMIN_TELEGRAM_IDS || '')
+  return new Set([
+    ...String(process.env.ADMIN_TELEGRAM_IDS || '')
       .split(',')
       .map((value) => value.trim())
       .filter(Boolean),
-  );
+    String(process.env.OWNER_TELEGRAM_ID || '').trim(),
+  ].filter(Boolean));
 }
 
 function isAuthorized(ctx) {

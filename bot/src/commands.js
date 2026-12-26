@@ -155,6 +155,8 @@ function helpText() {
     `/invest — فرص الاستثمار\n` +
     `/markets — الأسواق العالمية\n` +
     `/ask — اسأل ذكاء N3mak (OmniRoute)\n` +
+    `/team — توجيه المهام إلى وحدات فريق N3mak\n` +
+    `/team_status — حالة مهام الفريق\n` +
     `/referral — رابط الدعوة (+$1)\n` +
     `/cyberreport — طلب تقرير مخاطر سيبرانية دفاعي من N3mak Radar\n` +
     `/support — الدعم\n` +

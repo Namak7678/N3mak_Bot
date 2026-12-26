@@ -4,7 +4,7 @@ const { isConfigured: stripeConfigured, createDepositSession, DEPOSIT_AMOUNTS_US
 const starsPayments = require('./starsPayments');
 const blueprints = require('./blueprints');
 const whop = require('./whop');
-const { chat: llmChat, isEnabled: llmEnabled } = require('./llm');
+const { chat: llmChat, isEnabled: llmEnabled, isFreeEnabled: llmFreeEnabled } = require('./llm');
 const trialGw = require('./trial/gateway');
 const { randomUUID } = require('crypto');
 const agentTaskStore = require('./agents/agent-task-store');
@@ -503,8 +503,8 @@ function registerCommands(bot) {
       await ctx.reply('المهمة طويلة جداً. الحد الأقصى 4000 حرف.');
       return;
     }
-    if (!llmEnabled()) {
-      await ctx.reply('محرك الذكاء غير متاح حالياً؛ لم يتم إنشاء المهمة.');
+    if (!llmFreeEnabled()) {
+      await ctx.reply('مسار الذكاء المجاني غير مفعّل؛ لم يتم إنشاء المهمة.');
       return;
     }
     try {

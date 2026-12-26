@@ -194,14 +194,15 @@ function registerTeamWorkforce(bot, options = {}) {
       return;
     }
     try {
-      await defaultStore.ensureSchema();
-      const tasks = await defaultStore.listRecentTasks({ limit: 10 });
+      const store = options.store || defaultStore;
+      await store.ensureSchema();
+      const tasks = await store.listRecentTasks({ limit: 10 });
       if (!tasks.length) {
         await ctx.reply('لا توجد مهام Workforce مسجلة.');
         return;
       }
       const lines = tasks.map((task) =>
-        `• ${task.task_id} [${task.status}] ${task.task_type || 'task'} — ${String(task.payload?.objective || '').slice(0, 120)}`
+        `• ${task.task_id} [${task.status}] ${task.task_type || 'task'} — priority: ${task.priority || 'normal'}`
       );
       await ctx.reply(`آخر مهام Workforce:\n${lines.join('\n')}`);
     } catch (error) {

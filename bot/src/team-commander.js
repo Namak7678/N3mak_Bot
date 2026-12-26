@@ -47,6 +47,10 @@ function escapeHtml(value) {
     .replace(/>/g, '&gt;');
 }
 
+function taskReceiptMessage(task, agentLabel) {
+  return `تم تسجيل المهمة #${task.id}\\nالوحدة المسؤولة: ${agentLabel}\\nالحالة: ${task.status}\\n\\nتم حفظ المهمة في سجل N3mak. لم يبدأ التنفيذ الآلي بعد؛ سيبدأ بعد توصيل منفذ الوحدة والتحقق من جاهزيته.`;
+}
+
 function registerTeamCommander(bot) {
   bot.command('team', async (ctx) => {
     if (!isAuthorized(ctx)) {
@@ -99,9 +103,7 @@ function registerTeamCommander(bot) {
       createdBy: ctx.from.id,
     });
 
-    await ctx.reply(
-      `تم تسجيل المهمة #${task.id}\nالوحدة المسؤولة: ${AGENTS[role]?.label || role}\nالحالة: ${task.status}\n\nالمهمة الآن في طابور التنفيذ. التسجيل والتوزيع يعملان؛ التنفيذ الآلي لكل وحدة يحتاج ربط منفذها الفعلي.`
-    );
+    await ctx.reply(taskReceiptMessage(task, AGENTS[role]?.label || role));
   });
 
   bot.command('team_done', async (ctx) => {
@@ -122,4 +124,4 @@ function registerTeamCommander(bot) {
   });
 }
 
-module.exports = { AGENTS, classifyAgentRole, resolveAgent, isAuthorized, registerTeamCommander };
+module.exports = { AGENTS, classifyAgentRole, resolveAgent, isAuthorized, taskReceiptMessage, registerTeamCommander };

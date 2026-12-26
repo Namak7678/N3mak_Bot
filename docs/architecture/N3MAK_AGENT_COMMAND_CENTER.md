@@ -21,7 +21,7 @@ Use the existing `@N3mak_bot` as the single command inbox. Do not create additio
 - `/team_done <id>`: close a task after its work is verified.
 - `/team_block <id>`: mark a task blocked.
 
-All commands are restricted to `ADMIN_TELEGRAM_IDS`. Tasks are stored in the existing `management_tasks` table and agent activity remains in `agent_runs`.
+All commands are restricted to configured admin IDs, with `OWNER_TELEGRAM_ID` as the owner fallback and `ADMIN_TELEGRAM_IDS` for additional admins. Tasks are stored in the existing `management_tasks` table and agent activity remains in `agent_runs`.
 
 ## Important execution boundary
 This MVP implements command intake, routing, authorization, and a shared task queue. It does **not** claim that a task is executed merely because it was assigned. Each specialist requires a verified execution adapter (for example GitHub actions for Dev, CRM actions for Business, and a connected publishing account for Marketing). A task must remain open until its execution adapter returns evidence and QA verifies the result.
@@ -38,3 +38,16 @@ This MVP implements command intake, routing, authorization, and a shared task qu
 2. Connect Dev Agent to repository workflows and require tests/PR evidence.
 3. Connect Business and Marketing to already-connected CRM/publishing accounts.
 4. Add a unified status report with task age, owner, evidence URL, and blockers.
+
+
+## Specialist operating playbooks
+The existing Brainbase agent **N3mak Central Operations Manager** is the single coordination agent. Seven specialist playbooks are installed under that manager: Dev; Business & Sales; Marketing & Media; Research & Opportunities; Operations & Integrations; Finance & Revenue Control; QA & Security.
+
+These playbooks define role procedures; they are not seven separately running agents. The manager currently has GitHub, Linear, and Notion MCP connections enabled. Other ChatGPT-connected providers are not automatically available inside Brainbase or Telegram.
+
+## Execution evidence
+- Telegram command intake and routing are implemented in this PR.
+- The queue is not yet a distributed worker system. No role should be marked complete merely because it was assigned.
+- Each execution adapter must return evidence (commit/PR, CRM record, published URL, health check, or reconciliation record).
+- QA verifies the evidence before release or completion.
+- Production deployment and public publishing remain approval-gated.

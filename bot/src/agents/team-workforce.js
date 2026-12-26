@@ -1,10 +1,10 @@
 'use strict';
 
 const { randomUUID } = require('crypto');
-const defaultStore = require('./agents/agent-task-store');
-const { createOrchestrator: defaultCreateOrchestrator } = require('./agents/orchestrator');
-const { runN3makAgent: defaultRunAgent } = require('./agents/llm-agent-adapter');
-const { isFreeEnabled: defaultIsFreeEnabled } = require('./llm');
+const defaultStore = require('./agent-task-store');
+const { createOrchestrator: defaultCreateOrchestrator } = require('./orchestrator');
+const { runN3makAgent: defaultRunAgent } = require('./llm-agent-adapter');
+const { isFreeEnabled: defaultIsFreeEnabled } = require('../llm');
 
 const TEAM_ROUTES = Object.freeze({
   dev: {
@@ -38,8 +38,8 @@ const TEAM_ROUTES = Object.freeze({
     aliases: ['finance', 'مالي', 'مالية', 'محاسبة', 'مدفوعات', 'تسوية', 'رصيد'],
   },
   qa: {
-    label: 'QA & Security Agent', taskType: 'analysis', roles: ['analyst', 'reviewer'],
-    allowedTools: ['repo:read', 'tests:run', 'evidence:verify', 'audit:read'],
+    label: 'QA & Security Agent', taskType: 'development', roles: ['developer', 'reviewer'],
+    allowedTools: ['repo:read', 'tests:run', 'code:propose', 'audit:read'],
     aliases: ['qa', 'security', 'اختبار', 'فحص', 'أمان', 'أمني', 'مراجعة'],
   },
 });

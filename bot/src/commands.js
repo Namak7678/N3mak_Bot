@@ -32,9 +32,9 @@ function formatBalanceAr(balance) {
 function paymentMenuKeyboard() {
   const rows = [];
   if (whop.isConfigured()) {
-    rows.push([{ text: `⚡ Starter $${whop.starterPriceUsd()}`, url: whop.starterCheckoutUrl() }]);
-    rows.push([{ text: `⚡ Whop $${whop.priceUsd()} Starter`, url: whop.checkoutUrl() }]);
-    rows.push([{ text: `💎 Whop $${whop.proPriceUsd()} Pro`, url: whop.proCheckoutUrl() }]);
+    rows.push([{ text: '🔥 Buy Pioneer — Whop', callback_data: 'menu:buy_hint' }]);
+
+
   }
   if (starsPayments.isConfigured()) {
     rows.push(
@@ -63,9 +63,9 @@ function startKeyboard() {
   const rows = [];
   rows.push([{ text: '🎁 جرّب مجاناً / Free trial', callback_data: 'menu:trial' }]);
   if (whop.isConfigured()) {
-    rows.push([{ text: `🔥 Pioneer $${whop.pioneerPriceUsd()} — اليوم فقط`, url: whop.pioneerCheckoutUrl() }]);
-    rows.push([{ text: `⚡ Starter $${whop.starterPriceUsd()} — اشترِ الآن`, url: whop.starterCheckoutUrl() }]);
-    rows.push([{ text: `💎 Pro $${whop.proPriceUsd()}`, url: whop.proCheckoutUrl() }]);
+    rows.push([{ text: `🔥 Pioneer ${whop.pioneerPriceUsd()} — اليوم فقط`, callback_data: 'menu:buy_hint' }]);
+
+
   }
   rows.push([
     { text: '💰 إيداع', callback_data: 'menu:deposit' },
@@ -83,16 +83,12 @@ function startKeyboard() {
 function welcomeText(firstName, balance) {
   const name = firstName || 'عزيزي';
   const bal = formatBalanceAr(balance);
-  const starter = whop.isConfigured()
-    ? `\n⚡ <b>Starter $${whop.starterPriceUsd()}</b> — <a href="${whop.starterCheckoutUrl()}">ادفع الآن</a>\n` +
-      `💎 <b>Pro $${whop.proPriceUsd()}</b> — <a href="${whop.proCheckoutUrl()}">ترقية</a>\n` +
-      `🏷 كود خصم: <code>first9</code> (−$3 على Starter)\n`
-    : '';
+  const starter = '';
   return (
     `✨ <b>أهلاً ${escapeHtml(name)}</b>\n` +
     `━━━━━━━━━━━━━━━━\n` +
     `🚀 <b>N3mak AI</b> — بوابة OmniRoute متعددة النماذج\n` +
-    `مفتاح API فوري بعد الدفع · مناسب للبوتات والتطبيقات.\n\n` +
+    `مفتاح API بعد تأكيد الدفع · مناسب للبوتات والتطبيقات.\n\n` +
     `💼 رصيد المحفظة: <b>${bal}</b>\n` +
     starter +
     `\n📌 <b>ابدأ خلال دقيقة</b>\n` +
@@ -116,7 +112,7 @@ function depositMenuText() {
     parts.push(
       `💳 <b>Whop — $${whop.priceUsd()} (موصى به اليوم)</b>`,
       escapeHtml(whop.productName()),
-      `<a href="${whop.checkoutUrl()}">${whop.checkoutUrl()}</a>`,
+      `افتح /buy لإصدار رابط دفع مرتبط بحساب تيليجرام.`,
       ``
     );
   }
@@ -133,7 +129,7 @@ function depositMenuText() {
   } else {
     parts.push(`💵 Stripe — غير مفعّل حالياً (بانتظار المفاتيح)`, ``);
   }
-  parts.push(`<i>EN:</i> Prefer Whop $${whop.priceUsd()} link or /deposit_stars for Stars invoices.`);
+  parts.push(`<i>EN:</i> Use /buy for a Telegram-linked Whop checkout, or /deposit_stars.`);
   return parts.join('\n');
 }
 

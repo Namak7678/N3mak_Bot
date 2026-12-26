@@ -131,9 +131,9 @@ paths:
                               type: string
                         finish_reason:
                           type: string
-                text/event-stream:
-                  schema:
-                    type: string
+            text/event-stream:
+              schema:
+                type: string
         '400':
           description: Invalid request body or unsupported task
         '401':

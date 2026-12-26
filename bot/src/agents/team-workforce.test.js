@@ -12,7 +12,8 @@ test('maps each team specialist to roles and task types supported by Workforce C
   assert.deepEqual(resolveTeamRoute('research').roles, ['researcher', 'reviewer']);
   assert.deepEqual(resolveTeamRoute('operations').roles, ['secretary', 'reviewer']);
   assert.equal(resolveTeamRoute('finance').taskType, 'analysis');
-  assert.deepEqual(resolveTeamRoute('qa').roles, ['analyst', 'reviewer']);
+  assert.deepEqual(resolveTeamRoute('qa').roles, ['developer', 'reviewer']);
+  assert.equal(resolveTeamRoute('qa').taskType, 'development');
   assert.equal(resolveTeamRoute('unknown'), null);
 });
 

@@ -624,6 +624,7 @@ async function handleWhop(req, env) {
     event,
   });
   if (r.duplicate) return json({ ok: true, duplicate: true, membershipId });
+  if (r.inProgress) return json({ ok: true, inProgress: true, membershipId }, 202);
   return json({ ok: true, membershipId, keyId: r.id, buyerSent: r.buyerSent });
 }
 

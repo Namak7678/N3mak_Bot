@@ -48,7 +48,7 @@ function escapeHtml(value) {
 }
 
 function taskReceiptMessage(task, agentLabel) {
-  return `تم تسجيل المهمة #${task.id}\\nالوحدة المسؤولة: ${agentLabel}\\nالحالة: ${task.status}\\n\\nتم حفظ المهمة في سجل N3mak. لم يبدأ التنفيذ الآلي بعد؛ سيبدأ بعد توصيل منفذ الوحدة والتحقق من جاهزيته.`;
+  return `تم تسجيل المهمة #${task.id}\nالوحدة المسؤولة: ${agentLabel}\nالحالة: ${task.status}\n\nتم حفظ المهمة في سجل N3mak. لم يبدأ التنفيذ الآلي بعد؛ سيبدأ بعد توصيل منفذ الوحدة والتحقق من جاهزيته.`;
 }
 
 function registerTeamCommander(bot) {

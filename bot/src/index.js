@@ -361,6 +361,8 @@ async function syncBotCommands() {
       { command: 'trial', description: 'تجربة مجانية 24 ساعة / Free trial' },
       { command: 'buy', description: 'شراء Pioneer/Starter/Pro' },
       { command: 'ask', description: 'اسأل N3mak' },
+      { command: 'team', description: 'توزيع وتنفيذ مهام فريق N3mak' },
+      { command: 'team_status', description: 'حالة مهام Workforce' },
       { command: 'realtor', description: '🏠 عقارات US/CA — Property agent' },
       { command: 'cyberreport', description: '🛡 N3mak Radar cyber risk report' },
       { command: 'deposit', description: 'شحن المحفظة' },

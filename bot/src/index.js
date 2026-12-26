@@ -17,6 +17,7 @@ const starsPayments = require('./starsPayments');
 const blueprints = require('./blueprints');
 const { evaluateReadiness } = require('./readiness');
 const { registerOperationsAgents } = require('./management-agents');
+const { registerTeamCommander } = require('./team-commander');
 
 let databaseInitialized = false;
 
@@ -78,6 +79,7 @@ bot.use(async (ctx, next) => {
 
 registerCommands(bot);
 registerOperationsAgents(bot);
+registerTeamCommander(bot);
 // ADR-011: /realtor flow. Registered AFTER commands so command handlers
 // win; its bot.on('text') middleware passes through via next() when the
 // user has no active realtor session — zero impact on existing behavior.
@@ -399,6 +401,9 @@ async function syncBotCommands() {
       { command: 'risk_status', description: 'فحص المخاطر — للمسؤولين' },
       { command: 'profit_status', description: 'ملخص الإيرادات — للمسؤولين' },
       { command: 'profit_reconcile', description: 'موازنة مالية قراءة فقط — للمسؤولين' },
+      { command: 'team', description: 'مركز قيادة فريق N3mak — توزيع المهام' },
+      { command: 'team_done', description: 'إغلاق مهمة فريق بعد التحقق' },
+      { command: 'team_block', description: 'تعليق مهمة فريق' },
     ]);
     console.log('[bot] setMyCommands ok');
   } catch (err) {

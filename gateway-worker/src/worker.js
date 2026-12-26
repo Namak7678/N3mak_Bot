@@ -516,18 +516,63 @@ function deliveryText({ key, plan, membershipId, base, test }) {
 }
 
 async function fulfill(env, req, { plan, membershipId, telegramId, email, webhookId, event, test }) {
+  const now = new Date().toISOString();
   if (membershipId) {
-    const ins = await env.DB.prepare(
-      'INSERT OR IGNORE INTO fulfillments (membership_id, plan_id, webhook_id, event, created_at) VALUES (?,?,?,?,?)'
+    await env.DB.prepare(
+      "INSERT OR IGNORE INTO fulfillments (membership_id, plan_id, webhook_id, event, created_at, status, updated_at) VALUES (?,?,?,?,?,'pending',?)"
     )
-      .bind(membershipId, plan, webhookId || null, event || null, new Date().toISOString())
+      .bind(membershipId, plan, webhookId || null, event || null, now, now)
       .run();
-    if (!ins.meta || ins.meta.changes === 0) return { duplicate: true, membershipId };
+
+    // Claim new/failed work, or recover a worker that stopped mid-fulfillment.
+    const staleBefore = new Date(Date.now() - 5 * 60 * 1000).toISOString();
+    const claim = await env.DB.prepare(
+      "UPDATE fulfillments SET status = 'processing', updated_at = ?, error = NULL WHERE membership_id = ? AND (status IN ('pending','failed') OR (status = 'processing' AND updated_at < ?)) RETURNING membership_id"
+    )
+      .bind(now, membershipId, staleBefore)
+      .first();
+
+    if (!claim) {
+      const existing = await env.DB.prepare(
+        'SELECT key_id, status FROM fulfillments WHERE membership_id = ?'
+      )
+        .bind(membershipId)
+        .first();
+      if (existing && (existing.key_id || existing.status === 'completed')) {
+        return { duplicate: true, membershipId };
+      }
+      return { inProgress: true, membershipId };
+    }
   }
-  const minted = await mintKey(env, { plan, membershipId, telegramId, label: email || null });
-  if (membershipId) {
-    await env.DB.prepare('UPDATE fulfillments SET key_id = ? WHERE membership_id = ?').bind(minted.id, membershipId).run();
+
+  let minted;
+  try {
+    minted = await mintKey(env, { plan, membershipId, telegramId, label: email || null });
+    if (membershipId) {
+      await env.DB.prepare(
+        "UPDATE fulfillments SET key_id = ?, status = 'completed', updated_at = ?, error = NULL WHERE membership_id = ?"
+      )
+        .bind(minted.id, new Date().toISOString(), membershipId)
+        .run();
+    }
+  } catch (error) {
+    if (minted && minted.id && membershipId) {
+      await env.DB.prepare('DELETE FROM api_keys WHERE id = ? AND membership_id = ?')
+        .bind(minted.id, membershipId)
+        .run()
+        .catch(() => {});
+    }
+    if (membershipId) {
+      await env.DB.prepare(
+        "UPDATE fulfillments SET status = 'failed', updated_at = ?, error = ? WHERE membership_id = ?"
+      )
+        .bind(new Date().toISOString(), String(error && error.message || error).slice(0, 500), membershipId)
+        .run()
+        .catch(() => {});
+    }
+    throw error;
   }
+
   const base = baseUrl(env, req);
   const text = deliveryText({ key: minted.key, plan, membershipId, base, test });
   let buyerSent = null;

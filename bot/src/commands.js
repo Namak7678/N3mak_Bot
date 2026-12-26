@@ -241,25 +241,35 @@ function registerCommands(bot) {
       );
       return;
     }
+
+    const telegramId = ctx.from && ctx.from.id;
+    const pioneerDynamicUrl = await whop.createBuyerCheckoutUrl('pioneer', telegramId);
+    const pioneerUrl = pioneerDynamicUrl || whop.pioneerCheckoutUrl();
+    const deliveryNote = pioneerDynamicUrl
+      ? 'سيتم ربط الدفع بحساب تيليجرام لتسليم المفتاح آلياً بعد تأكيد الدفع.'
+      : 'بعد الدفع، أرسل إيصال Whop إلى /support لاستلام المفتاح يدوياً. رابط الدفع الثابت لا يربط حساب تيليجرام تلقائياً.';
+
     const text =
-      `⚡ <b>${escapeHtml(whop.productName())}</b>\n` +
+      `⚡ <b>${escapeHtml(whop.productName())} — Pioneer</b>\n` +
       `━━━━━━━━━━━━━━━━\n` +
-      `سعر اليوم: <b>$${whop.priceUsd()}</b> (دفعة واحدة)\n` +
-      `يشمل: وصول بوابة N3mak AI / OmniRoute\n\n` +
-      `🔗 <a href="${whop.checkoutUrl()}">ادفع الآن بأمان عبر Whop</a>\n` +
-      `${whop.checkoutUrl()}\n\n` +
-      `أو اشحن المحفظة بنجوم تيليجرام: /deposit_stars\n\n` +
-      `<i>EN:</i> One-time $${whop.priceUsd()} via Whop checkout. Stars: /deposit_stars`;
+      `سعر البداية: <b>$${whop.pioneerPriceUsd()}</b> دفعة واحدة\n` +
+      `يشمل: gpt-oss-20b و llama-3.1-8b · 200 طلب/يوم · 5 طلبات/دقيقة\n\n` +
+      `🔗 <a href="${pioneerUrl}">اشترِ Pioneer الآن</a>\n` +
+      `${escapeHtml(deliveryNote)}\n\n` +
+      `Starter $ ${whop.starterPriceUsd()}: ${whop.starterCheckoutUrl()}\n` +
+      `Pro $ ${whop.proPriceUsd()}: ${whop.proCheckoutUrl()}\n\n` +
+      `<i>EN:</i> Pioneer is a one-time $ ${whop.pioneerPriceUsd()} purchase. ${escapeHtml(deliveryNote)}`;
     await ctx.reply(text, {
       parse_mode: 'HTML',
+      link_preview_options: { is_disabled: true },
       reply_markup: {
         inline_keyboard: [
-          [{ text: `🔥 Pioneer $${whop.pioneerPriceUsd()} اليوم`, url: whop.pioneerCheckoutUrl() }],
-          [{ text: `⚡ Starter $${whop.priceUsd()}`, url: whop.checkoutUrl() }],
+          [{ text: `🔥 Pioneer $${whop.pioneerPriceUsd()} — Buy now`, url: pioneerUrl }],
+          [{ text: `⚡ Starter $${whop.starterPriceUsd()}`, url: whop.starterCheckoutUrl() }],
           [{ text: `💎 Pro $${whop.proPriceUsd()}`, url: whop.proCheckoutUrl() }],
           [
             { text: '⭐ نجوم تيليجرام', callback_data: 'menu:deposit_stars' },
-            { text: '💰 قائمة الإيداع', callback_data: 'menu:deposit' },
+            { text: '🛟 الدعم', callback_data: 'menu:support' },
           ],
         ],
       },

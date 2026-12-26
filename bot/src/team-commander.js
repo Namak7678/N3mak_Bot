@@ -30,10 +30,13 @@ function resolveAgent(value) {
 }
 
 function isAuthorized(ctx) {
-  const ids = String(process.env.ADMIN_TELEGRAM_IDS || '')
-    .split(',')
-    .map((value) => value.trim())
-    .filter(Boolean);
+  const ids = [
+    ...String(process.env.ADMIN_TELEGRAM_IDS || '')
+      .split(',')
+      .map((value) => value.trim())
+      .filter(Boolean),
+    String(process.env.OWNER_TELEGRAM_ID || '').trim(),
+  ].filter(Boolean);
   return ids.includes(String(ctx.from?.id || ''));
 }
 
@@ -119,4 +122,4 @@ function registerTeamCommander(bot) {
   });
 }
 
-module.exports = { AGENTS, classifyAgentRole, resolveAgent, registerTeamCommander };
+module.exports = { AGENTS, classifyAgentRole, resolveAgent, isAuthorized, registerTeamCommander };

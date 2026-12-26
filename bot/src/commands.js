@@ -10,6 +10,7 @@ const { randomUUID } = require('crypto');
 const agentTaskStore = require('./agents/agent-task-store');
 const { createOrchestrator } = require('./agents/orchestrator');
 const { runN3makAgent } = require('./agents/llm-agent-adapter');
+const { registerTeamWorkforce } = require('./agents/team-workforce');
 
 const MARKETS = ['🇺🇸 US', '🇪🇺 Europe', '🇦🇪 GCC', '🇬🇧 UK', '🇷🇺 Russia', '🌍 Africa'];
 
@@ -163,6 +164,7 @@ function helpText() {
 }
 
 function registerCommands(bot) {
+  registerTeamWorkforce(bot);
   bot.start(async (ctx) => {
     const payload = String(ctx.startPayload || '').trim();
     const isRadarEntry = ['radar', 'radar_page'].includes(payload.toLowerCase());

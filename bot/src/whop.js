@@ -105,4 +105,6 @@ module.exports = {
   checkoutUrl,
   proCheckoutUrl,
   productName,
+  checkoutApiConfigured,
+  createBuyerCheckoutUrl,
 };

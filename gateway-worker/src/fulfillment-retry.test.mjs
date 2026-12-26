@@ -16,7 +16,7 @@ function makeDb() {
               state.fulfillment = {
                 membership_id: args[0], plan_id: args[1], webhook_id: args[2],
                 event: args[3], created_at: args[4], key_id: null,
-                status: args[5] || 'pending', updated_at: args[6] || args[4], error: null,
+                status: 'pending', updated_at: args[5] || args[4], error: null,
               };
               return { meta: { changes: 1 } };
             }

@@ -252,8 +252,7 @@ function registerCommands(bot) {
       `يشمل: gpt-oss-20b و llama-3.1-8b · 200 طلب/يوم · 5 طلبات/دقيقة\n\n` +
       `🔗 <a href="${pioneerUrl}">اشترِ Pioneer الآن</a>\n` +
       `${escapeHtml(deliveryNote)}\n\n` +
-      `Starter $ ${whop.starterPriceUsd()}: ${whop.starterCheckoutUrl()}\n` +
-      `Pro $ ${whop.proPriceUsd()}: ${whop.proCheckoutUrl()}\n\n` +
+
       `<i>EN:</i> Pioneer is a one-time $ ${whop.pioneerPriceUsd()} purchase. ${escapeHtml(deliveryNote)}`;
     await ctx.reply(text, {
       parse_mode: 'HTML',
@@ -261,8 +260,6 @@ function registerCommands(bot) {
       reply_markup: {
         inline_keyboard: [
           [{ text: `🔥 Pioneer $${whop.pioneerPriceUsd()} — Buy now`, url: pioneerUrl }],
-          [{ text: `⚡ Starter $${whop.starterPriceUsd()}`, url: whop.starterCheckoutUrl() }],
-          [{ text: `💎 Pro $${whop.proPriceUsd()}`, url: whop.proCheckoutUrl() }],
           [
             { text: '⭐ نجوم تيليجرام', callback_data: 'menu:deposit_stars' },
             { text: '🛟 الدعم', callback_data: 'menu:support' },

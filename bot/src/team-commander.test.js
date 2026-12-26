@@ -34,3 +34,12 @@ test('authorizes the configured owner when ADMIN_TELEGRAM_IDS is absent', () => 
     else process.env.OWNER_TELEGRAM_ID = previousOwner;
   }
 });
+
+
+test('task receipt does not claim automatic execution before a worker is connected', () => {
+  const { taskReceiptMessage } = require('./team-commander');
+  const message = taskReceiptMessage({ id: 42, status: 'open' }, 'Dev Agent');
+  assert.match(message, /تم تسجيل المهمة #42/);
+  assert.match(message, /لم يبدأ التنفيذ الآلي بعد/);
+  assert.doesNotMatch(message, /طابور التنفيذ/);
+});

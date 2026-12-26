@@ -41,3 +41,11 @@ Stop project and tool sprawl. This file is the inventory entry point for N3mak e
 - Confirm the canonical PostgreSQL and Redis services are provisioned and available; do not infer availability from variable names.
 - Confirm the existing Telegram bot receives commands after the service is restored.
 - Only then activate the command-router branch in production.
+
+
+## Agent coordination layer — verified 2026-12-27
+- One existing Brainbase agent is configured as **N3mak Central Operations Manager**.
+- Seven role playbooks are installed under that existing manager: Dev, Business & Sales, Marketing & Media, Research & Opportunities, Operations & Integrations, Finance & Revenue Control, and QA & Security.
+- Its enabled MCP servers are GitHub, Linear, and Notion. This is not the same as the ChatGPT connector inventory and does not automatically grant the Brainbase agent or Telegram bot access to HubSpot, publishing tools, Railway, or other ChatGPT-connected providers.
+- No additional Brainbase agents were created, no paid agent task was run, and no new service was provisioned.
+- The Telegram /team queue and Brainbase workspace are not yet synchronized. A secure, verified bridge is still required before describing them as one live distributed team.

@@ -1,3 +1,5 @@
+const { randomUUID } = require('node:crypto');
+
 const DEFAULT_PLANS = Object.freeze({
   pioneer: process.env.WHOP_PIONEER_PLAN_ID || 'plan_n2uiwphhI5YG7',
   starter: process.env.WHOP_PLAN_ID || 'plan_IkWmnOwW1ShYY',
@@ -15,7 +17,7 @@ function buildCheckoutUrl(envName, planId) {
   if (!configured) return fallback;
   try {
     const url = new URL(configured);
-    if (url.protocol !== 'https:' || !/(^|\\.)whop\\.com$/i.test(url.hostname)) return fallback;
+    if (url.protocol !== 'https:' || !/(^|\.)whop\.com$/i.test(url.hostname)) return fallback;
     return url.toString();
   } catch {
     return fallback;
@@ -48,6 +50,50 @@ function checkoutUrl() { return URLS.starter; }
 function proCheckoutUrl() { return URLS.pro; }
 function productName() { return process.env.WHOP_PRODUCT_NAME || 'N3mak AI Gateway'; }
 
+function checkoutApiConfigured() {
+  return Boolean(
+    process.env.WHOP_API_KEY &&
+    String(process.env.WHOP_ACCOUNT_ID || '').startsWith('biz_')
+  );
+}
+
+async function createBuyerCheckoutUrl(plan, telegramId) {
+  const planId = DEFAULT_PLANS[plan];
+  if (!planId || !telegramId || !checkoutApiConfigured()) return null;
+
+  try {
+    const response = await fetch('https://api.whop.com/api/v1/checkout_configurations', {
+      method: 'POST',
+      headers: {
+        authorization: `Bearer ${process.env.WHOP_API_KEY}`,
+        'content-type': 'application/json',
+        'Idempotency-Key': randomUUID(),
+        'Api-Version-Date': process.env.WHOP_API_VERSION_DATE || '2026-12-23',
+      },
+      body: JSON.stringify({
+        account_id: process.env.WHOP_ACCOUNT_ID,
+        variant_id: planId,
+        metadata: {
+          telegram_id: String(telegramId),
+          source: 'n3mak_telegram_bot',
+        },
+      }),
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok || typeof data.purchase_url !== 'string') {
+      throw new Error(`checkout configuration failed (HTTP ${response.status})`);
+    }
+    const url = new URL(data.purchase_url);
+    if (url.protocol !== 'https:' || !/(^|\.)whop\.com$/i.test(url.hostname)) {
+      throw new Error('Whop returned an unexpected checkout URL');
+    }
+    return url.toString();
+  } catch (error) {
+    console.error('[whop] buyer checkout configuration failed:', error.message);
+    return null;
+  }
+}
+
 module.exports = {
   isConfigured,
   pioneerPriceUsd,
@@ -59,4 +105,6 @@ module.exports = {
   checkoutUrl,
   proCheckoutUrl,
   productName,
+  checkoutApiConfigured,
+  createBuyerCheckoutUrl,
 };

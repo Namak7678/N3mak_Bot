@@ -388,6 +388,7 @@ async function syncBotCommands() {
       { command: 'cyberreport', description: '🛡 N3mak Radar cyber risk report' },
       { command: 'deposit', description: 'شحن المحفظة' },
       { command: 'portfolio', description: 'الرصيد' },
+      { command: 'promo', description: 'فيديو تعريفي بمنظومة نعمك / N3mak video' },
       { command: 'help', description: 'الأوامر' },
       { command: 'support', description: 'الدعم' },
       { command: 'ops_status', description: 'حالة المشغل — للمسؤولين' },

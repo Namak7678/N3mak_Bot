@@ -91,6 +91,7 @@ test('SARA uses the existing Cloudflare Workers AI demo route when enabled', asy
       { role: 'user', content: 'هل تعمل سارة؟' },
     ]);
     assert.equal(answer, 'N3mak Free AI is responding.');
+    assert.equal(client.isStructuredFreeEnabled(), true);
     assert.equal(request.url, 'https://n3mak-gateway.n3mak.workers.dev/v1/demo/chat');
     assert.equal(request.options.headers.Authorization, undefined);
     assert.deepEqual(JSON.parse(request.options.body), { prompt: 'هل تعمل سارة؟' });

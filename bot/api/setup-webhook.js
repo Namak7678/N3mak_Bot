@@ -1,10 +1,12 @@
 const { bot, BOT_TOKEN } = require('../src/bot-instance');
 const { deriveTelegramWebhookSecret, isAuthorizedSetupRequest } = require('../src/webhook-security');
 
-function publicBaseUrl() {
-  const vercelDomain = String(process.env.VERCEL_PROJECT_PRODUCTION_URL || '').trim();
-  const configured = String(process.env.PUBLIC_URL || '').trim();
-  const candidate = vercelDomain ? 'https://' + vercelDomain : configured;
+function publicBaseUrl(env = process.env) {
+  // An explicitly configured public domain must win over Vercel's generated
+  // hostname, which may be protected by deployment SSO and unreachable by Telegram.
+  const configured = String(env.PUBLIC_URL || '').trim();
+  const vercelDomain = String(env.VERCEL_PROJECT_PRODUCTION_URL || '').trim();
+  const candidate = configured || (vercelDomain ? 'https://' + vercelDomain : '');
   if (!candidate) return null;
   try {
     const url = new URL(candidate);
@@ -54,3 +56,5 @@ module.exports = async (req, res) => {
     return res.status(500).json({ ok: false, error: 'webhook_setup_failed' });
   }
 };
+
+module.exports.publicBaseUrl = publicBaseUrl;

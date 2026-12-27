@@ -95,6 +95,6 @@ test('submits and runs the existing orchestrator, reporting its real status', as
   assert.equal(calls[1][1].taskType, 'marketing');
   assert.deepEqual(calls[1][1].roles, ['marketing', 'reviewer']);
   assert.deepEqual(calls[2], ['run', 'task-456']);
-  assert.match(replies[0], /Workforce — completed/);
+  assert.match(replies[0], /Workforce: completed/);
   assert.match(replies[0], /لم يتم تنفيذ أي إجراء خارجي/);
 });

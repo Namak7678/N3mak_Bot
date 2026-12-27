@@ -17,6 +17,13 @@ function isFreeEnabled() {
   return FREE_ENABLED || CF_DEMO_ENABLED;
 }
 
+// The workforce requires a full messages interface and strict JSON output.
+// The demo endpoint accepts a single prompt and returns plain text, so it is
+// intentionally excluded from agent execution.
+function isStructuredFreeEnabled() {
+  return FREE_ENABLED;
+}
+
 function isEnabled() {
   return isFreeEnabled() || Boolean(BASE);
 }
@@ -80,4 +87,4 @@ async function chat(messages, { model = MODEL, max_tokens = 256, task } = {}) {
   return body.choices?.[0]?.message?.content ?? '';
 }
 
-module.exports = { chat, isEnabled, isFreeEnabled, BASE, MODEL };
+module.exports = { chat, isEnabled, isFreeEnabled, isStructuredFreeEnabled, BASE, MODEL };

@@ -13,8 +13,19 @@ const FREE_ENABLED = process.env.N3MAK_FREE_AI_ENABLED === 'true' && Boolean(FRE
 const CF_DEMO_BASE = (process.env.N3MAK_CF_DEMO_BASE_URL || 'https://n3mak-gateway.n3mak.workers.dev/v1/demo').replace(/\/$/, '');
 const CF_DEMO_ENABLED = process.env.N3MAK_CF_DEMO_ENABLED === 'true';
 
+function isFreeEnabled() {
+  return FREE_ENABLED || CF_DEMO_ENABLED;
+}
+
+// The workforce requires a full messages interface and strict JSON output.
+// The demo endpoint accepts a single prompt and returns plain text, so it is
+// intentionally excluded from agent execution.
+function isStructuredFreeEnabled() {
+  return FREE_ENABLED;
+}
+
 function isEnabled() {
-  return FREE_ENABLED || CF_DEMO_ENABLED || Boolean(BASE);
+  return isFreeEnabled() || Boolean(BASE);
 }
 
 async function chat(messages, { model = MODEL, max_tokens = 256, task } = {}) {
@@ -76,4 +87,4 @@ async function chat(messages, { model = MODEL, max_tokens = 256, task } = {}) {
   return body.choices?.[0]?.message?.content ?? '';
 }
 
-module.exports = { chat, isEnabled, BASE, MODEL };
+module.exports = { chat, isEnabled, isFreeEnabled, isStructuredFreeEnabled, BASE, MODEL };

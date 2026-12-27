@@ -1,6 +1,6 @@
 'use strict';
 
-const { chat, isFreeEnabled } = require('../llm');
+const { chat, isStructuredFreeEnabled } = require('../llm');
 
 const ROLE_GUIDANCE = Object.freeze({
   secretary: 'Prepare a clear, concise operational draft. Do not claim to have sent messages or changed systems.',
@@ -31,7 +31,7 @@ function routeForTask(taskType) {
   return 'general';
 }
 
-function createN3makAgentAdapter({ chat: chatClient = chat, isFreeEnabled: freeEnabledCheck = isFreeEnabled } = {}) {
+function createN3makAgentAdapter({ chat: chatClient = chat, isFreeEnabled: freeEnabledCheck = isStructuredFreeEnabled } = {}) {
   return async function runN3makAgent(input) {
   if (!freeEnabledCheck()) {
     const error = new Error('N3MAK_FREE_LLM_DISABLED');

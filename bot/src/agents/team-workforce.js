@@ -4,7 +4,7 @@ const { randomUUID } = require('crypto');
 const defaultStore = require('./agent-task-store');
 const { createOrchestrator: defaultCreateOrchestrator } = require('./orchestrator');
 const { runN3makAgent: defaultRunAgent } = require('./llm-agent-adapter');
-const { isFreeEnabled: defaultIsFreeEnabled } = require('../llm');
+const { isStructuredFreeEnabled: defaultIsFreeEnabled } = require('../llm');
 
 const TEAM_ROUTES = Object.freeze({
   dev: {

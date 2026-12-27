@@ -23,6 +23,7 @@ test('SARA uses the dedicated N3mak Free AI endpoint when explicitly enabled', a
 
     const answer = await client.chat([{ role: 'user', content: 'Connection proof' }]);
     assert.equal(answer, 'N3mak Free AI connected.');
+    assert.equal(client.isStructuredFreeEnabled(), true);
     assert.equal(request.url, 'https://n3mak-gateway.n3mak.workers.dev/v1/internal/free/chat/completions');
     assert.equal(request.options.headers.Authorization, 'Bearer test-internal-token');
     const payload = JSON.parse(request.options.body);
@@ -91,7 +92,8 @@ test('SARA uses the existing Cloudflare Workers AI demo route when enabled', asy
       { role: 'user', content: 'هل تعمل سارة؟' },
     ]);
     assert.equal(answer, 'N3mak Free AI is responding.');
-    assert.equal(client.isStructuredFreeEnabled(), true);
+    assert.equal(client.isFreeEnabled(), true);
+    assert.equal(client.isStructuredFreeEnabled(), false);
     assert.equal(request.url, 'https://n3mak-gateway.n3mak.workers.dev/v1/demo/chat');
     assert.equal(request.options.headers.Authorization, undefined);
     assert.deepEqual(JSON.parse(request.options.body), { prompt: 'هل تعمل سارة؟' });

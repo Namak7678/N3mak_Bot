@@ -36,6 +36,42 @@ if (!BOT_TOKEN) {
 }
 
 const bot = new Telegraf(BOT_TOKEN);
+const CRM_WEBHOOK_URL = (process.env.N3MAK_CRM_WEBHOOK_URL || '').trim();
+
+async function forwardLeadToCrm(ctx) {
+  if (!CRM_WEBHOOK_URL || !ctx.chat?.id) return;
+  const text = String(ctx.message?.text || '').trim();
+  if (!text || text === '/help') return;
+
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 5000);
+  const user = ctx.from || {};
+  const startPayload = ctx.startPayload || (text.startsWith('/start ') ? text.split(/\s+/)[1] : '');
+  const payload = {
+    lead_id: `tg_${ctx.update?.update_id || Date.now()}`,
+    created_at: new Date().toISOString(),
+    name: [user.first_name, user.last_name].filter(Boolean).join(' '),
+    telegram_username: user.username || '',
+    telegram_chat_id: String(ctx.chat.id),
+    message: text,
+    source: 'telegram',
+    campaign: startPayload,
+  };
+
+  try {
+    const response = await fetch(CRM_WEBHOOK_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+      signal: controller.signal,
+    });
+    if (!response.ok) console.error('[crm] webhook returned', response.status);
+  } catch (err) {
+    console.error('[crm] webhook forwarding failed:', err.message);
+  } finally {
+    clearTimeout(timeout);
+  }
+}
 
 bot.use(async (ctx, next) => {
   await telemetryReady;
@@ -73,6 +109,12 @@ bot.use(async (ctx, next) => {
       console.error('[ratelimit] check failed, allowing message through:', err.message);
     }
   }
+  return next();
+});
+
+// Optional CRM capture. With no URL configured, this middleware is inert.
+bot.use(async (ctx, next) => {
+  void forwardLeadToCrm(ctx);
   return next();
 });
 
@@ -275,8 +317,12 @@ app.post('/webhook/stripe', express.raw({ type: 'application/json' }), async (re
 // Webhook route is mounted before listen() so it's ready even if
 // setWebhook() (a network call to Telegram) hasn't resolved yet.
 if (PUBLIC_URL) {
-  const webhookPath = `/webhook/${WEBHOOK_SECRET}`;
-  app.use(bot.webhookCallback(webhookPath));
+  const webhookHandler = bot.webhookCallback(`/webhook/${WEBHOOK_SECRET}`);
+  // Keep the legacy /webhook endpoint for existing Telegram registrations
+  // while accepting the secret path for new deployments. This avoids a
+  // silent outage during rolling deployments or when PUBLIC_URL changes.
+  app.use('/webhook', webhookHandler);
+  app.use(`/webhook/${WEBHOOK_SECRET}`, webhookHandler);
 }
 
 // Start listening immediately so Railway's healthcheck passes and the

@@ -17,6 +17,19 @@ test('maps each team specialist to roles and task types supported by Workforce C
   assert.equal(resolveTeamRoute('unknown'), null);
 });
 
+test('exposes SARA as CEO Office Manager and maps every department to an existing specialist safely', () => {
+  assert.equal(resolveTeamRoute('sara').label, 'SARA — CEO Office Manager');
+  assert.deepEqual(resolveTeamRoute('sara').roles, ['secretary', 'reviewer']);
+  assert.deepEqual(resolveTeamRoute('cto').roles, ['developer', 'reviewer']);
+  assert.deepEqual(resolveTeamRoute('sre').roles, ['developer', 'reviewer']);
+  assert.deepEqual(resolveTeamRoute('cfo').roles, ['analyst', 'reviewer']);
+  assert.deepEqual(resolveTeamRoute('cro').roles, ['analyst', 'reviewer']);
+  assert.deepEqual(resolveTeamRoute('cmo').roles, ['marketing', 'reviewer']);
+  assert.deepEqual(resolveTeamRoute('hr').roles, ['secretary', 'reviewer']);
+  assert.deepEqual(resolveTeamRoute('support').roles, ['secretary', 'reviewer']);
+  assert.deepEqual(resolveTeamRoute('records').roles, ['secretary', 'reviewer']);
+});
+
 test('builds a bounded, idempotent Workforce envelope for a Telegram request', () => {
   const now = new Date('2026-12-27T12:00:00.000Z');
   const task = buildWorkforceTask({

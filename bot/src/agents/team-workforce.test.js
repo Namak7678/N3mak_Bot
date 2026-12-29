@@ -26,7 +26,7 @@ test('exposes SARA as CEO Office Manager and maps every department to an existin
   assert.deepEqual(resolveTeamRoute('cro').roles, ['analyst', 'reviewer']);
   assert.deepEqual(resolveTeamRoute('cmo').roles, ['marketing', 'reviewer']);
   assert.deepEqual(resolveTeamRoute('hr').roles, ['secretary', 'reviewer']);
-  assert.deepEqual(resolveTeamRoute('support').roles, ['secretary', 'reviewer']);
+  assert.deepEqual(resolveTeamRoute('support').roles, ['support', 'reviewer']);
   assert.deepEqual(resolveTeamRoute('records').roles, ['secretary', 'reviewer']);
 });
 

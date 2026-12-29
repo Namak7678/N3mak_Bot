@@ -5,6 +5,7 @@ on:
     paths:
       - "gateway-worker/**"
       - "bot/**"
+      - "web/**"
       - ".github/workflows/n3mak-gateway-checks.yml"
       - ".github/workflows/deploy-n3mak-gateway.yml"
   push:
@@ -14,6 +15,7 @@ on:
     paths:
       - "gateway-worker/**"
       - "bot/**"
+      - "web/**"
       - ".github/workflows/n3mak-gateway-checks.yml"
 
 permissions:
@@ -41,3 +43,9 @@ jobs:
         run: node --check src/worker.js
       - name: Build Worker bundle without deploying
         run: npx --yes wrangler@4 deploy --dry-run --outdir /tmp/n3mak-worker-dist
+      - name: Install web dependencies
+        run: npm ci
+        working-directory: web
+      - name: Build Next.js website
+        run: npm run build
+        working-directory: web

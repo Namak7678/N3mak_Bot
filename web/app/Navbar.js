@@ -6,6 +6,7 @@ const LINKS = [
   { href: '/playground', label: 'جرّب' },
   { href: '/docs', label: 'التوثيق' },
   { href: '/feed', label: 'الفرص' },
+  { href: '/cyber-report', label: 'حماية الشركات' },
   { href: '/analyze', label: 'التحليل' },
   { href: '/spatial', label: 'الخريطة' },
   { href: '/predictor', label: 'التنبؤ' },

@@ -32,6 +32,51 @@ const TEAM_ROUTES = Object.freeze({
     allowedTools: ['task:read', 'report:draft', 'audit:read'],
     aliases: ['ops', 'operations', 'تشغيل', 'عمليات', 'خدمات', 'ربط', 'مراقبة'],
   },
+  sara: {
+    label: 'SARA — CEO Office Manager', taskType: 'operations', roles: ['secretary', 'reviewer'],
+    allowedTools: ['task:read', 'report:draft', 'audit:read'],
+    aliases: ['sara', 'ceo', 'ceo office', 'مكتب الرئيس التنفيذي', 'سارا', 'سارة', 'مديرة المكتب'],
+  },
+  cto: {
+    label: 'CTO & Engineering Agent', taskType: 'development', roles: ['developer', 'reviewer'],
+    allowedTools: ['repo:read', 'tests:run', 'code:propose', 'audit:read'],
+    aliases: ['cto', 'engineering', 'هندسة', 'مدير التقنية', 'تقنية'],
+  },
+  sre: {
+    label: 'SRE & DevOps Agent', taskType: 'operations', roles: ['developer', 'reviewer'],
+    allowedTools: ['repo:read', 'tests:run', 'code:propose', 'audit:read'],
+    aliases: ['sre', 'devops', 'تشغيل الخوادم', 'موثوقية', 'استضافة'],
+  },
+  cfo: {
+    label: 'CFO & Finance Agent', taskType: 'analysis', roles: ['analyst', 'reviewer'],
+    allowedTools: ['knowledge:read', 'evidence:verify', 'report:draft', 'audit:read'],
+    aliases: ['cfo', 'finance', 'مدير مالي', 'مالية', 'محاسبة', 'تحصيل'],
+  },
+  cro: {
+    label: 'CRO & Sales Agent', taskType: 'analysis', roles: ['analyst', 'reviewer'],
+    allowedTools: ['knowledge:read', 'evidence:verify', 'report:draft', 'audit:read'],
+    aliases: ['cro', 'sales', 'مبيعات', 'مدير المبيعات', 'عملاء', 'عقود'],
+  },
+  cmo: {
+    label: 'CMO & Growth Agent', taskType: 'marketing', roles: ['marketing', 'reviewer'],
+    allowedTools: ['knowledge:read', 'content:draft', 'audit:read'],
+    aliases: ['cmo', 'growth', 'مدير التسويق', 'نمو', 'حملات'],
+  },
+  hr: {
+    label: 'HR & People Operations Agent', taskType: 'operations', roles: ['secretary', 'reviewer'],
+    allowedTools: ['task:read', 'report:draft', 'audit:read'],
+    aliases: ['hr', 'موارد بشرية', 'موظفين', 'توظيف', 'تقييم أداء'],
+  },
+  support: {
+    label: 'Customer Support Agent', taskType: 'operations', roles: ['support', 'reviewer'],
+    allowedTools: ['knowledge:read', 'customer:reply_draft', 'audit:read'],
+    aliases: ['support', 'دعم', 'خدمة العملاء', 'شكاوى', 'دعم فني'],
+  },
+  records: {
+    label: 'Records & Digital Office Agent', taskType: 'operations', roles: ['secretary', 'reviewer'],
+    allowedTools: ['task:read', 'report:draft', 'audit:read'],
+    aliases: ['records', 'سجلات', 'أرشفة', 'مستندات', 'إدارة مكتبية'],
+  },
   finance: {
     label: 'Finance & Revenue Control Agent', taskType: 'analysis', roles: ['analyst', 'reviewer'],
     allowedTools: ['knowledge:read', 'evidence:verify', 'report:draft', 'audit:read'],
@@ -110,7 +155,7 @@ function createTeamWorkforceHandler({
   return async function handleTeamWorkforce({ role, objective, ctx } = {}) {
     const route = resolveTeamRoute(role);
     if (!route) {
-      await ctx.reply('الوحدة غير معروفة. استخدم: dev, business, marketing, research, operations, finance, qa.');
+      await ctx.reply('الوحدة غير معروفة. استخدم: sara, cto, sre, cfo, cro, cmo, hr, support, records, dev, business, marketing, research, operations, finance, qa.');
       return;
     }
     const cleanObjective = String(objective || '').trim();

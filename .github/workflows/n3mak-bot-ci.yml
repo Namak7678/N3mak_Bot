@@ -49,7 +49,7 @@ jobs:
       - name: Diagnose current Vercel production health routes (read-only)
         continue-on-error: true
         env:
-          N3MAK_PRODUCTION_URL: https://n3mak-bot-six.vercel.app
+          N3MAK_PRODUCTION_URL: https://n3mak-bot-sl69.vercel.app
         run: |
           set +e
           for route in /health /api/health /ready /api/ready; do

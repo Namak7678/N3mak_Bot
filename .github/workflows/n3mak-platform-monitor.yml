@@ -1,6 +1,10 @@
 name: N3mak Production Heartbeat
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/n3mak-platform-monitor.yml"
   schedule:
     - cron: "*/5 * * * *"
   workflow_dispatch:
@@ -37,6 +41,7 @@ jobs:
           jq -e '.status == "ok" and .paths.health == "/api/health" and .webhook.ok == true and .webhook.configured == true and .webhook.hasSecret == true' <<< "$response"
 
       - name: Check persistent database readiness
+        if: always()
         env:
           BASE_URL: ${{ steps.bot.outputs.base }}
         shell: bash

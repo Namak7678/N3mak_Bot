@@ -17,6 +17,8 @@ const starsPayments = require('./starsPayments');
 const blueprints = require('./blueprints');
 const { evaluateReadiness } = require('./readiness');
 const { registerOperationsAgents } = require('./management-agents');
+const { registerTeamWorkforce } = require('./agents/team-workforce');
+const agentTaskStore = require('./agents/agent-task-store');
 
 let databaseInitialized = false;
 
@@ -78,6 +80,7 @@ bot.use(async (ctx, next) => {
 
 registerCommands(bot);
 registerOperationsAgents(bot);
+registerTeamWorkforce(bot);
 // ADR-011: /realtor flow. Registered AFTER commands so command handlers
 // win; its bot.on('text') middleware passes through via next() when the
 // user has no active realtor session — zero impact on existing behavior.
@@ -365,6 +368,7 @@ async function connectWithRetry(name, fn, attempt = 1) {
 
 connectWithRetry('db', async () => {
   await initDb();
+  await agentTaskStore.ensureSchema();
   databaseInitialized = true;
 });
 

@@ -1,9 +1,9 @@
 # N3mak Ops Agent
 
 The existing `n3mak-gateway` Worker hosts a scheduled Cloudflare Workflow named
-`n3mak-ops-agent`. It runs every 15 minutes and checks the existing gateway
-health endpoint plus the existing D1 binding. It records the latest result in
-the same `n3mak-gateway` D1 database.
+`n3mak-ops-agent`. Its configured schedule is every 5 minutes and checks the
+existing gateway health endpoint plus the existing D1 binding. It records the
+latest result in the same `n3mak-gateway` D1 database.
 
 ## Safety and scope
 
@@ -13,7 +13,7 @@ the same `n3mak-gateway` D1 database.
   detects an unhealthy state, then at most once every six hours while unhealthy.
 - Uses the existing `TELEGRAM_BOT_TOKEN`, `OWNER_TELEGRAM_ID`,
   `PUBLIC_BASE_URL`, Worker, and D1 resources. No new bot, token, or service.
-- Workflow schedule: every 15 minutes (UTC).
+- Workflow schedule: every 5 minutes (UTC), matching `gateway-worker/wrangler.toml`.
 - The deployment workflow applies the new D1 migration before deploying the
   existing Worker. Production deployment remains gated by merging to `main`.
 

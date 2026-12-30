@@ -10,6 +10,19 @@ function createHealthHandler({ bot, botToken }) {
       lastErrorPresent: true,
       hasSecret: Boolean(deriveTelegramWebhookSecret(botToken)),
     };
+    if (!botToken) {
+      return res.status(200).json({
+        status: 'ok',
+        paths: {
+          health: '/api/health',
+          telegram: '/api/telegram',
+          webhook: '/webhook',
+          stripe: '/api/stripe-webhook',
+        },
+        webhook: { ...webhook, botTokenMissing: true },
+      });
+    }
+
     try {
       const info = await bot.telegram.getWebhookInfo();
       webhook = {

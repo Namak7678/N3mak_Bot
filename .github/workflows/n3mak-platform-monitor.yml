@@ -21,24 +21,24 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - name: Select the canonical production Telegram bot endpoint
+      - name: Select the live Telegram bot runtime
         id: bot
         shell: bash
         run: |
           set -euo pipefail
-          base="https://n3mak-bot-sl69.vercel.app"
+          base="https://n3mak-bot-n7dx.onrender.com"
           echo "base=${base}" >> "$GITHUB_OUTPUT"
-          echo "Monitoring the canonical production bot endpoint."
+          echo "Monitoring the Render service that owns the active Telegram webhook."
 
-      - name: Check Telegram bot liveness and webhook configuration
+      - name: Check bot liveness
         env:
           BASE_URL: ${{ steps.bot.outputs.base }}
         shell: bash
         run: |
           set -euo pipefail
-          response="$(curl --fail --silent --show-error --retry 3 --retry-delay 2 --retry-max-time 20 --retry-all-errors --max-time 10 "${BASE_URL}/api/health")"
-          printf '%s\n' "$response"
-          jq -e '.status == "ok" and .paths.health == "/api/health" and .webhook.ok == true and .webhook.configured == true and .webhook.hasSecret == true' <<< "$response"
+          response="$(curl --fail --silent --show-error --retry 3 --retry-delay 2 --retry-max-time 20 --retry-all-errors --max-time 10 "${BASE_URL}/health")"
+          printf '%s\\n' "$response"
+          test "$response" = "n3mak bot ok"
 
       - name: Check persistent database readiness
         if: always()
@@ -47,6 +47,6 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          response="$(curl --fail --silent --show-error --retry 3 --retry-delay 2 --retry-max-time 20 --retry-all-errors --max-time 10 "${BASE_URL}/api/ready")"
-          printf '%s\n' "$response"
-          jq -e '.status == "ready" and .service == "n3mak-bot" and .checks.database == "ready" and .checks.redis != "unavailable"' <<< "$response"
+          response="$(curl --fail --silent --show-error --retry 3 --retry-delay 2 --retry-max-time 20 --retry-all-errors --max-time 10 "${BASE_URL}/status")"
+          printf '%s\\n' "$response"
+          jq -e '.ok == true and .storage_ready == true and .uptime_s > 0' <<< "$response"

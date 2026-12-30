@@ -1,4 +1,7 @@
 require('dotenv').config();
+const { context, trace, SpanStatusCode } = require('@opentelemetry/api');
+const { startTelemetry } = require('./telemetry');
+const telemetryReady = startTelemetry();
 const express = require('express');
 const { Telegraf } = require('telegraf');
 const { pool, initDb, creditDeposit } = require('./db');
@@ -12,8 +15,10 @@ const { startHqReporter } = require('./hq-reporter'); // D14: 09:00/20:00 UTC in
 const { verifyWebhookEvent } = require('./payments');
 const starsPayments = require('./starsPayments');
 const blueprints = require('./blueprints');
-const agentTaskStore = require('./agents/agent-task-store');
 const { evaluateReadiness } = require('./readiness');
+const { registerOperationsAgents } = require('./management-agents');
+const { registerTeamWorkforce } = require('./agents/team-workforce');
+const agentTaskStore = require('./agents/agent-task-store');
 
 let databaseInitialized = false;
 
@@ -33,6 +38,25 @@ if (!BOT_TOKEN) {
 }
 
 const bot = new Telegraf(BOT_TOKEN);
+
+bot.use(async (ctx, next) => {
+  await telemetryReady;
+  const tracer = trace.getTracer('n3mak-telegram-bot');
+  return tracer.startActiveSpan(
+    'telegram.update',
+    { attributes: { 'messaging.system': 'telegram', 'messaging.operation.name': ctx.updateType } },
+    async (span) => {
+      try {
+        return await context.with(trace.setSpan(context.active(), span), next);
+      } catch (error) {
+        span.setStatus({ code: SpanStatusCode.ERROR });
+        throw error;
+      } finally {
+        span.end();
+      }
+    },
+  );
+});
 
 bot.use(async (ctx, next) => {
   console.log(`[update] ${ctx.updateType} from ${ctx.from?.id || ctx.chat?.id || 'unknown'}`);
@@ -55,6 +79,8 @@ bot.use(async (ctx, next) => {
 });
 
 registerCommands(bot);
+registerOperationsAgents(bot);
+registerTeamWorkforce(bot);
 // ADR-011: /realtor flow. Registered AFTER commands so command handlers
 // win; its bot.on('text') middleware passes through via next() when the
 // user has no active realtor session — zero impact on existing behavior.
@@ -264,6 +290,7 @@ if (PUBLIC_URL) {
 try {
   const { fulfillMembership, isAllowedPlan } = require('./fulfillment/whopFulfill');
   const { verifyWhopSignature } = require('./fulfillment/whopVerify');
+  const { isWhopActivationEvent } = require('./fulfillment/whopEvents');
   app.post('/webhooks/whop', express.raw({ type: '*/*' }), async (req, res) => {
     const raw = Buffer.isBuffer(req.body)
       ? req.body
@@ -281,18 +308,18 @@ try {
     }
     try {
       const body = JSON.parse(raw.toString('utf8'));
-      const action = body?.action || body?.type || '';
-      const data = body?.data || body;
-      const planId = data?.plan_id || data?.plan?.id || data?.plan || '';
-      const membershipId = data?.id || data?.membership_id || data?.membership?.id;
-      if (!membershipId) return res.status(200).json({ ok: true, skipped: 'no membership' });
-      if (planId && !isAllowedPlan(planId)) {
-        return res.status(200).json({ ok: true, skipped: 'other plan', planId });
+      const action = String(body?.action || body?.type || '').trim().toLowerCase();
+      const data = body?.data || {};
+      if (!isWhopActivationEvent(action)) {
+        return res.status(200).json({ ok: true, skipped: 'unsupported_event', event: action || 'missing' });
       }
-      // Only fulfill activation / payment success style events when type is present
-      const t = String(action || '');
-      if (t && !/(membership\.activated|payment\.succeeded|membership_activated)/i.test(t) && !data?.plan_id && !data?.membership_id) {
-        // still allow legacy payloads that omit type but include membership id
+      const membershipEvent = ['membership.activated', 'membership.went_valid', 'membership_activated'].includes(action);
+      const membershipId = data?.membership_id || data?.membership?.id || (membershipEvent ? data?.id : null);
+      const planId = data?.plan_id || data?.plan?.id || data?.plan || '';
+      if (!membershipId) return res.status(200).json({ ok: true, skipped: 'no membership' });
+      if (!planId) return res.status(200).json({ ok: true, skipped: 'missing plan' });
+      if (!isAllowedPlan(planId)) {
+        return res.status(200).json({ ok: true, skipped: 'other plan', planId });
       }
       const email = data?.email || data?.user?.email || null;
       const telegramId = Number(data?.metadata?.telegram_id || data?.telegram_id) || null;
@@ -361,14 +388,21 @@ async function syncBotCommands() {
       { command: 'trial', description: 'تجربة مجانية 24 ساعة / Free trial' },
       { command: 'buy', description: 'شراء Pioneer/Starter/Pro' },
       { command: 'ask', description: 'اسأل N3mak' },
-      { command: 'team', description: 'توزيع وتنفيذ مهام فريق N3mak' },
-      { command: 'team_status', description: 'حالة مهام Workforce' },
       { command: 'realtor', description: '🏠 عقارات US/CA — Property agent' },
       { command: 'cyberreport', description: '🛡 N3mak Radar cyber risk report' },
       { command: 'deposit', description: 'شحن المحفظة' },
       { command: 'portfolio', description: 'الرصيد' },
+      { command: 'promo', description: 'فيديو تعريفي بمنظومة نعمك / N3mak video' },
       { command: 'help', description: 'الأوامر' },
       { command: 'support', description: 'الدعم' },
+      { command: 'ops_status', description: 'حالة المشغل — للمسؤولين' },
+      { command: 'ops_task', description: 'إنشاء مهمة تشغيلية — للمسؤولين' },
+      { command: 'ops_done', description: 'إتمام مهمة — للمسؤولين' },
+      { command: 'ops_block', description: 'إيقاف مهمة — للمسؤولين' },
+      { command: 'sales_status', description: 'حالة خط المبيعات — للمسؤولين' },
+      { command: 'risk_status', description: 'فحص المخاطر — للمسؤولين' },
+      { command: 'profit_status', description: 'ملخص الإيرادات — للمسؤولين' },
+      { command: 'profit_reconcile', description: 'موازنة مالية قراءة فقط — للمسؤولين' },
     ]);
     console.log('[bot] setMyCommands ok');
   } catch (err) {
@@ -380,13 +414,19 @@ syncBotCommands();
 process.once('uncaughtException', (err) => console.error('[uncaughtException]', err));
 process.once('unhandledRejection', (err) => console.error('[unhandledRejection]', err));
 
-function shutdown(signal) {
+async function shutdown(signal) {
   try {
     // In webhook mode Telegraf polling was never launched, so stop() would throw.
     if (!PUBLIC_URL) bot.stop(signal);
   } catch (err) {
     console.warn('[shutdown] bot stop skipped:', err.message);
   } finally {
+    try {
+      const stopTelemetry = await telemetryReady;
+      await stopTelemetry();
+    } catch (err) {
+      console.error('[telemetry] shutdown failed:', err.message);
+    }
     process.exit(0);
   }
 }

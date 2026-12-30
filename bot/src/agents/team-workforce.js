@@ -219,6 +219,7 @@ function registerTeamWorkforce(bot, options = {}) {
         '/team marketing <المهمة> — التسويق\n' +
         '/team research <المهمة> — البحث\n' +
         '/team operations <المهمة> — التشغيل\n' +
+        '/team sara <المهمة> — مكتب الرئيس التنفيذي (SARA)\n' +
         '/team finance <المهمة> — المالية\n' +
         '/team qa <المهمة> — الاختبار والأمان\n' +
         '/team_status — آخر مهام Workforce'

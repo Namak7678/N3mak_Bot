@@ -17,20 +17,14 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - name: Select the existing production Telegram bot endpoint
+      - name: Select the canonical production Telegram bot endpoint
         id: bot
         shell: bash
-        env:
-          N3MAK_BOT_HEALTH_URL: ${{ secrets.N3MAK_BOT_HEALTH_URL }}
         run: |
           set -euo pipefail
-          base="${N3MAK_BOT_HEALTH_URL:-https://n3mak-bot-sl69.vercel.app}"
-          case "$base" in
-            https://*) ;;
-            *) echo "::error::N3MAK_BOT_HEALTH_URL must use HTTPS." >&2; exit 1 ;;
-          esac
-          echo "base=${base%/}" >> "$GITHUB_OUTPUT"
-          echo "Monitoring the configured production bot endpoint."
+          base="https://n3mak-bot-sl69.vercel.app"
+          echo "base=${base}" >> "$GITHUB_OUTPUT"
+          echo "Monitoring the canonical production bot endpoint."
 
       - name: Check Telegram bot liveness and webhook configuration
         env:

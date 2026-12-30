@@ -45,3 +45,17 @@ jobs:
           find src -type f -name "*.js" -print0 | xargs -0 -r -n1 node --check
       - name: Build production Docker image
         run: docker build --pull --tag n3mak-bot:ci .
+
+      - name: Diagnose current Vercel production health routes (read-only)
+        continue-on-error: true
+        env:
+          N3MAK_PRODUCTION_URL: https://n3mak-bot-six.vercel.app
+        run: |
+          set +e
+          for route in /health /api/health /ready /api/ready; do
+            body="$(mktemp)"
+            status="$(curl --silent --show-error --output "$body" --write-out "%{http_code}" --max-time 15 "${N3MAK_PRODUCTION_URL}${route}" 2>/dev/null)"
+            echo "ROUTE ${route} HTTP ${status:-network-error}"
+            jq -c '{status,service,checks,webhook:{ok,configured,hasSecret,botTokenMissing}}' "$body" 2>/dev/null || true
+            rm -f "$body"
+          done

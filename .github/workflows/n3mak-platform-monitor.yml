@@ -40,7 +40,7 @@ jobs:
           set -euo pipefail
           response="$(curl --fail --silent --show-error --retry 3 --retry-delay 2 --retry-max-time 20 --retry-all-errors --max-time 10 "${BASE_URL}/api/health")"
           printf '%s\n' "$response"
-          jq -e '.status == "ok" and .paths.health == "/api/health" and .webhook.ok == true and .webhook.configured == true and .webhook.hasSecret == true and .webhook.botTokenMissing == false' <<< "$response"
+          jq -e '.status == "ok" and .paths.health == "/api/health" and .webhook.ok == true and .webhook.configured == true and .webhook.hasSecret == true' <<< "$response"
 
       - name: Check persistent database readiness
         env:

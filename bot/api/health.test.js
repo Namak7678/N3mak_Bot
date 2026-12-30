@@ -48,3 +48,29 @@ test('public health response never exposes the Telegram webhook URL or error tex
   assert.equal(JSON.stringify(response.body).includes(errorText), false);
   assert.equal(JSON.stringify(response.body).includes('sensitive-path-token'), false);
 });
+
+test('health check does not call Telegram when the bot token is missing', async () => {
+  let telegramCalls = 0;
+  const handler = createHealthHandler({
+    bot: {
+      telegram: {
+        getWebhookInfo: async () => {
+          telegramCalls += 1;
+          throw new Error('Telegram should not be called without a token');
+        },
+      },
+    },
+    botToken: '',
+  });
+  const response = responseRecorder();
+
+  await handler({}, response);
+
+  assert.equal(response.statusCode, 200);
+  assert.equal(response.body.status, 'ok');
+  assert.equal(response.body.webhook.configured, false);
+  assert.equal(response.body.webhook.hasSecret, false);
+  assert.equal(response.body.webhook.botTokenMissing, true);
+  assert.equal(telegramCalls, 0);
+  assert.equal(JSON.stringify(response.body).includes('Telegram should not be called'), false);
+});

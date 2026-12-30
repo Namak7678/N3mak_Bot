@@ -76,8 +76,8 @@ jobs:
           set -euo pipefail
           base="${N3MAK_BOT_HEALTH_URL%/}"
           response="$(curl --fail --silent --show-error --retry 3 --retry-delay 2 --retry-max-time 20 --retry-all-errors --max-time 10 \
-            "${base}/health")"
-          printf '%s\n' "$response"
+            "${base}/api/health")"
+          printf '%s\\n' "$response"
           jq -e '.status == "ok" and .paths.health == "/api/health" and .webhook.ok and .webhook.configured and .webhook.hasSecret' <<< "$response"
       - name: Check Vercel bot readiness
         env:
@@ -87,6 +87,6 @@ jobs:
           set -euo pipefail
           base="${N3MAK_BOT_HEALTH_URL%/}"
           response="$(curl --fail --silent --show-error --retry 3 --retry-delay 2 --retry-max-time 20 --retry-all-errors --max-time 10 \
-            "${base}/ready")"
-          printf '%s\n' "$response"
+            "${base}/api/ready")"
+          printf '%s\\n' "$response"
           jq -e '.status == "ready" and .service == "n3mak-bot"' <<< "$response"

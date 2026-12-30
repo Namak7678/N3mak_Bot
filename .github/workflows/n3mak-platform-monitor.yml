@@ -1,17 +1,12 @@
 name: N3mak Production Heartbeat
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - ".github/workflows/n3mak-platform-monitor.yml"
   schedule:
     - cron: "*/5 * * * *"
   workflow_dispatch:
 
 permissions:
   contents: read
-  deployments: read
 
 concurrency:
   group: n3mak-production-heartbeat
@@ -22,71 +17,37 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - name: Resolve current Vercel production deployment
-        id: bot-deployment
+      - name: Select the existing production Telegram bot endpoint
+        id: bot
+        shell: bash
         env:
-          GITHUB_TOKEN: ${{ github.token }}
           N3MAK_BOT_HEALTH_URL: ${{ secrets.N3MAK_BOT_HEALTH_URL }}
-        shell: bash
         run: |
           set -euo pipefail
-          if [[ -n "$N3MAK_BOT_HEALTH_URL" ]]; then
-            echo "base=${N3MAK_BOT_HEALTH_URL%/}" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-          for attempt in $(seq 1 12); do
-            deployments="$(curl --fail --silent --show-error \
-              -H "Accept: application/vnd.github+json" \
-              -H "Authorization: Bearer ${GITHUB_TOKEN}" \
-              -H "X-GitHub-Api-Version: 2022-11-28" \
-              "https://api.github.com/repos/${GITHUB_REPOSITORY}/deployments?per_page=100")"
-            deployment_id="$(jq -r --arg sha "$GITHUB_SHA" \
-              '[.[] | select(.sha == $sha and (.environment | endswith("n3mak-bot")))][0].id // empty' <<< "$deployments")"
-            if [[ -n "$deployment_id" ]]; then
-              statuses="$(curl --fail --silent --show-error \
-                -H "Accept: application/vnd.github+json" \
-                -H "Authorization: Bearer ${GITHUB_TOKEN}" \
-                -H "X-GitHub-Api-Version: 2022-11-28" \
-                "https://api.github.com/repos/${GITHUB_REPOSITORY}/deployments/${deployment_id}/statuses?per_page=1")"
-              state="$(jq -r '.[0].state // empty' <<< "$statuses")"
-              if [[ "$state" == "success" ]]; then
-                base="$(jq -r '.[0].environment_url // .[0].target_url // empty' <<< "$statuses")"
-                if [[ "$base" != https://* ]]; then
-                  echo "Production deployment did not provide an HTTPS URL." >&2
-                  exit 1
-                fi
-                echo "base=${base%/}" >> "$GITHUB_OUTPUT"
-                echo "Using successful production deployment ${deployment_id}."
-                exit 0
-              fi
-              if [[ "$state" == "failure" || "$state" == "error" || "$state" == "inactive" ]]; then
-                echo "Production deployment ${deployment_id} finished with state ${state}." >&2
-                exit 1
-              fi
-            fi
-            sleep 10
-          done
-          echo "No successful production deployment found for commit ${GITHUB_SHA}." >&2
-          exit 1
-      - name: Check Vercel bot liveness
+          base="${N3MAK_BOT_HEALTH_URL:-https://n3mak-bot-sl69.vercel.app}"
+          case "$base" in
+            https://*) ;;
+            *) echo "::error::N3MAK_BOT_HEALTH_URL must use HTTPS." >&2; exit 1 ;;
+          esac
+          echo "base=${base%/}" >> "$GITHUB_OUTPUT"
+          echo "Monitoring the configured production bot endpoint."
+
+      - name: Check Telegram bot liveness and webhook configuration
         env:
-          N3MAK_BOT_HEALTH_URL: ${{ steps.bot-deployment.outputs.base }}
+          BASE_URL: ${{ steps.bot.outputs.base }}
         shell: bash
         run: |
           set -euo pipefail
-          base="${N3MAK_BOT_HEALTH_URL%/}"
-          response="$(curl --fail --silent --show-error --retry 3 --retry-delay 2 --retry-max-time 20 --retry-all-errors --max-time 10 \
-            "${base}/health")"
+          response="$(curl --fail --silent --show-error --retry 3 --retry-delay 2 --retry-max-time 20 --retry-all-errors --max-time 10 "${BASE_URL}/api/health")"
           printf '%s\n' "$response"
-          jq -e '.status == "ok" and .paths.health == "/api/health" and .webhook.ok and .webhook.configured and .webhook.hasSecret' <<< "$response"
-      - name: Check Vercel bot readiness
+          jq -e '.status == "ok" and .paths.health == "/api/health" and .webhook.ok == true and .webhook.configured == true and .webhook.hasSecret == true' <<< "$response"
+
+      - name: Check persistent database readiness
         env:
-          N3MAK_BOT_HEALTH_URL: ${{ steps.bot-deployment.outputs.base }}
+          BASE_URL: ${{ steps.bot.outputs.base }}
         shell: bash
         run: |
           set -euo pipefail
-          base="${N3MAK_BOT_HEALTH_URL%/}"
-          response="$(curl --fail --silent --show-error --retry 3 --retry-delay 2 --retry-max-time 20 --retry-all-errors --max-time 10 \
-            "${base}/ready")"
+          response="$(curl --fail --silent --show-error --retry 3 --retry-delay 2 --retry-max-time 20 --retry-all-errors --max-time 10 "${BASE_URL}/api/ready")"
           printf '%s\n' "$response"
-          jq -e '.status == "ready" and .service == "n3mak-bot"' <<< "$response"
+          jq -e '.status == "ready" and .service == "n3mak-bot" and .checks.database == "ready" and .checks.redis != "unavailable"' <<< "$response"

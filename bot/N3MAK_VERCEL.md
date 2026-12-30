@@ -26,12 +26,19 @@ Optional (add later, no code changes needed):
 
 ## One-time setup after each fresh deploy
 
-Visit (or the assistant will call this for you):
+Call the endpoint with **POST**. Do not put the setup secret in the URL or query string.
 
-    https://<your-deployment>.vercel.app/api/setup-webhook?secret=<SETUP_SECRET>
+Example (run from a trusted terminal; keep the secret out of shell history where possible):
 
-This registers the Telegram webhook to point at `/api/telegram`. Safe to
-re-run any time (e.g. after the deployment URL changes).
+    curl -X POST "https://<your-deployment>.vercel.app/api/setup-webhook" \
+      -H "x-setup-secret: <SETUP_SECRET>" \
+      -H "Content-Type: application/json"
+
+The handler rejects GET requests and reads the secret from the `x-setup-secret`
+header (or an `Authorization: Bearer <SETUP_SECRET>` header). It registers
+the Telegram webhook at `/api/telegram`. Safe to re-run after a deployment
+URL change. Never commit or paste `SETUP_SECRET` or `TELEGRAM_BOT_TOKEN`
+into source control, issue comments, or chat messages.
 
 ## Health monitoring
 

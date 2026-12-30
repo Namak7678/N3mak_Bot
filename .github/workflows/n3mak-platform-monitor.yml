@@ -32,15 +32,15 @@ jobs:
           echo "base=${base%/}" >> "$GITHUB_OUTPUT"
           echo "Monitoring the configured production bot endpoint."
 
-      - name: Check Telegram bot process and webhook configuration
+      - name: Check Telegram bot liveness and webhook configuration
         env:
           BASE_URL: ${{ steps.bot.outputs.base }}
         shell: bash
         run: |
           set -euo pipefail
-          response="$(curl --fail --silent --show-error --retry 3 --retry-delay 2 --retry-max-time 20 --retry-all-errors --max-time 10 "$BASE_URL/health")"
-          printf '%s\n' "$response"
-          jq -e '.status == "ok" and .webhook.ok == true and .webhook.configured == true and .webhook.hasSecret == true' <<< "$response"
+          response="$(curl --fail --silent --show-error --retry 3 --retry-delay 2 --retry-max-time 20 --retry-all-errors --max-time 10 "${BASE_URL}/api/health")"
+          printf '%s\\n' "$response"
+          jq -e '.status == "ok" and .paths.health == "/api/health" and .webhook.ok == true and .webhook.configured == true and .webhook.hasSecret == true and .webhook.botTokenMissing == false' <<< "$response"
 
       - name: Check persistent database readiness
         env:
@@ -48,6 +48,6 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          response="$(curl --fail --silent --show-error --retry 3 --retry-delay 2 --retry-max-time 20 --retry-all-errors --max-time 10 "$BASE_URL/ready")"
-          printf '%s\n' "$response"
-          jq -e '.status == "ready" and .service == "n3mak-bot" and .checks.database == "ready"' <<< "$response"
+          response="$(curl --fail --silent --show-error --retry 3 --retry-delay 2 --retry-max-time 20 --retry-all-errors --max-time 10 "${BASE_URL}/api/ready")"
+          printf '%s\\n' "$response"
+          jq -e '.status == "ready" and .service == "n3mak-bot" and .checks.database == "ready" and .checks.redis != "unavailable"' <<< "$response"

@@ -26,9 +26,9 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          base="https://n3mak-bot-sl69.vercel.app"
+          base="https://n3mak-bot-six.vercel.app"
           echo "base=${base}" >> "$GITHUB_OUTPUT"
-          echo "Monitoring the canonical production bot endpoint."
+          echo "Monitoring the stable production Vercel alias."
 
       - name: Check Telegram bot liveness and webhook configuration
         env:

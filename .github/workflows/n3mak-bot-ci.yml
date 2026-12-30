@@ -56,6 +56,6 @@ jobs:
             body="$(mktemp)"
             status="$(curl --silent --show-error --output "$body" --write-out "%{http_code}" --max-time 15 "${N3MAK_PRODUCTION_URL}${route}" 2>/dev/null)"
             echo "ROUTE ${route} HTTP ${status:-network-error}"
-            jq -c '{status,service,checks,webhook:{ok,configured,hasSecret,botTokenMissing}}' "$body" 2>/dev/null || true
+            jq -c '{status,service,checks,webhook:{ok:.webhook.ok,configured:.webhook.configured,hasSecret:.webhook.hasSecret,botTokenMissing:.webhook.botTokenMissing}}' "$body" 2>/dev/null || true
             rm -f "$body"
           done

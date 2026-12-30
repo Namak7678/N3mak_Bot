@@ -2,7 +2,7 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { buildWorkforceTask, resolveTeamRoute, createTeamWorkforceHandler } = require('./team-workforce');
+const { buildWorkforceTask, resolveTeamRoute, createTeamWorkforceHandler, registerTeamWorkforce } = require('./team-workforce');
 
 test('maps each team specialist to roles and task types supported by Workforce Core', () => {
   assert.deepEqual(resolveTeamRoute('dev').roles, ['developer', 'reviewer']);
@@ -110,4 +110,16 @@ test('submits and runs the existing orchestrator, reporting its real status', as
   assert.deepEqual(calls[2], ['run', 'task-456']);
   assert.match(replies[0], /Workforce: completed/);
   assert.match(replies[0], /لم يتم تنفيذ أي إجراء خارجي/);
+});
+
+
+test('shows the SARA CEO Office route in the Telegram team help', async () => {
+  const commands = new Map();
+  registerTeamWorkforce({ command: (name, handler) => commands.set(name, handler) }, { authorize: () => true });
+  const replies = [];
+  await commands.get('team')({
+    message: { text: '/team help' },
+    reply: async (message) => replies.push(message),
+  });
+  assert.match(replies[0], /\/team sara <المهمة>/);
 });

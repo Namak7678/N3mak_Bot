@@ -1,9 +1,9 @@
-const test = require("node:test");
-const assert = require("node:assert/strict");
-const {
+import test from "node:test";
+import assert from "node:assert/strict";
+import {
   normalizeAmount, amountToMinorUnits, minorUnitsToAmount,
   summarizePaymentRows, normalizeWhopPayment, recordWhopPayment,
-} = require("./payment-ledger.mjs");
+} from "./payment-ledger.mjs";
 
 test("normalizes exact decimal amounts without floating point conversion", () => {
   assert.equal(normalizeAmount("50", 2), "50.00");

@@ -24,7 +24,7 @@ export default function PropertyDeskPage() {
   const de = language === "de";
   const email = "n3mak.team@proton.me";
   const subject = encodeURIComponent("N3mak AI Property Desk — Pilotgespräch");
-  const body = encodeURIComponent("Guten Tag N3mak Team,\n\nwir möchten einen möglichen Pilotprozess für unsere Hausverwaltung besprechen.\n\nUnternehmen:\nAnsprechpartner:\nTelefon:\n\nMit freundlichen Grüßen");
+  const body = encodeURIComponent("Guten Tag N3mak Team,\n\nwir möchten den 14-tägigen N3mak AI Property Desk Validierungspilot zum Festpreis von 149 EUR besprechen.\n\nUnternehmen:\nAnsprechpartner:\nTelefon:\n\nMit freundlichen Grüßen");
   const mailto = `mailto:${email}?subject=${subject}&body=${body}`;
   const features = de
     ? [
@@ -55,7 +55,7 @@ export default function PropertyDeskPage() {
             ? "N3mak AI Property Desk ist ein kontrollierter KI-Service für die strukturierte Aufnahme, Vorsortierung und Weiterleitung wiederkehrender Mieteranfragen."
             : "N3mak AI Property Desk is a controlled AI service for structured intake, triage and routing of recurring tenant requests."}</p>
           <a style={styles.cta} href={mailto}>{de ? "Pilotgespräch anfragen" : "Request a pilot discussion"} →</a>
-          <p style={{ ...styles.muted, fontSize: 13, marginTop: 12 }}>{de ? "Unverbindliches Erstgespräch · Einführung nur nach gemeinsamer Prozessprüfung" : "No-obligation first discussion · deployment only after a joint workflow review"}</p>
+          <p style={{ ...styles.muted, fontSize: 13, marginTop: 12 }}>{de ? "14 Tage · einmalig 149 € · klar begrenzter Validierungspilot" : "14 days · one-time €149 · clearly scoped validation pilot"}</p>
         </section>
         <section>
           <h2 style={styles.h2}>{de ? "Ein klarer Ablauf statt zusätzlicher Komplexität" : "A clear workflow, not another layer of complexity"}</h2>
@@ -69,7 +69,7 @@ export default function PropertyDeskPage() {
             ))}
           </div>
         </section>
-        <section style={{ ...styles.card, borderColor: "#2c6970", marginBottom: 44 }}>
+        <section style={styles.grid}>\n          <article style={{ ...styles.card, borderColor: "#2c6970" }}>\n            <h2 style={styles.h2}>{de ? "Pilotpaket — 149 € einmalig" : "Pilot package — €149 one-time"}</h2>\n            <p style={styles.muted}>{de ? "14-tägige Validierung eines einzelnen Mieteranfrage-Prozesses." : "14-day validation of one tenant-request workflow."}</p>\n            <ul style={styles.muted}>\n              <li>{de ? "Ein abgegrenzter Anfrageprozess" : "One defined request workflow"}</li>\n              <li>{de ? "Bis zu 25 anonymisierte Beispielanfragen" : "Up to 25 anonymised sample requests"}</li>\n              <li>{de ? "KI-gestützte Antwortentwürfe mit menschlicher Prüfung" : "AI-assisted reply drafts with human review"}</li>\n              <li>{de ? "Abschlussbericht mit Empfehlungen" : "Final findings and recommendations"}</li>\n            </ul>\n          </article>\n          <article style={styles.card}>\n            <h2 style={styles.h2}>{de ? "Klare Pilotgrenzen" : "Clear pilot boundaries"}</h2>\n            <p style={styles.muted}>{de ? "Der Pilot ist eine betreute Validierung mit Beispieldaten oder freigegebenen anonymisierten Fällen. Keine Live-Integration, keine Verarbeitung echter Mieterdaten und keine garantierten Einsparungen sind enthalten. Eine produktive Einführung wird separat geplant und angeboten." : "This is a supervised validation using sample data or approved anonymised cases. It does not include live integrations, processing real tenant data or guaranteed savings. Any production rollout is scoped and quoted separately."}</p>\n          </article>\n        </section>\n        <section style={{ ...styles.card, borderColor: "#2c6970", marginBottom: 44 }}>
           <h2 style={styles.h2}>{de ? "So starten wir den Pilot" : "How the pilot starts"}</h2>
           <ol style={{ ...styles.muted, paddingLeft: 22 }}>
             <li>{de ? "Wir wählen gemeinsam einen klar abgegrenzten Anfrageprozess." : "We select one clearly defined request workflow together."}</li>

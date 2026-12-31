@@ -41,7 +41,7 @@ jobs:
             --env N3MAK_GATEWAY_BASE_URL=https://n3mak-gateway.n3mak.workers.dev \
             --volume "$GITHUB_WORKSPACE/ops/monitoring/gatus/config:/config:ro" \
             --volume "$RUNNER_TEMP/n3mak-gatus-data:/data" \
-            twinproduction/gatus:v5.38.0
+            twinproduction/gatus:v5.38.0@sha256:085ed63da963728965d00a3c78aa6167e3bf135218485b893201758e079e8415
           for attempt in $(seq 1 30); do
             running="$(docker inspect --format '{{.State.Running}}' n3mak-gatus-validation 2>/dev/null || true)"
             if [[ "$running" != "true" ]]; then

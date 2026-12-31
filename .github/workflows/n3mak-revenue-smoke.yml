@@ -1,0 +1,72 @@
+name: N3mak Revenue Funnel Smoke
+
+on:
+  push:
+    branches:
+      - feat/free-for-dev-ops-hardening
+    paths:
+      - ".github/workflows/n3mak-revenue-smoke.yml"
+      - "gateway-worker/src/worker.js"
+      - "README.md"
+  workflow_dispatch:
+  schedule:
+    - cron: "31 7 * * 1"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: n3mak-revenue-smoke-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  public-funnel:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Verify the public N3mak gateway health
+        shell: bash
+        run: |
+          set -euo pipefail
+          response="$(curl --fail --silent --show-error --max-time 15 https://n3mak-gateway.n3mak.workers.dev/health)"
+          printf '%s\n' "$response"
+          jq -e '.ok == true and .service == "n3mak-gateway" and .features.demo == true' <<< "$response"
+
+      - name: Check public Whop product and checkout URLs without purchasing
+        shell: bash
+        run: |
+          set -euo pipefail
+          urls=(
+            "https://whop.com/n3mak-ai-gateway"
+            "https://whop.com/checkout/plan_n2uiwphhI5YG7"
+            "https://whop.com/checkout/plan_IkWmnOwW1ShYY"
+            "https://whop.com/checkout/plan_SrqGnbkktuOUc"
+          )
+          failed=0
+          for url in "${urls[@]}"; do
+            code="$(curl --location --silent --show-error --output /dev/null --write-out '%{http_code}' --max-time 20 "$url" || true)"
+            printf '%s %s\n' "$code" "$url"
+            case "$code" in
+              2??|3??) ;;
+              403) echo "Browser/anti-bot restriction; manual browser confirmation required." ;;
+              *) failed=1 ;;
+            esac
+          done
+          if [[ "$failed" -ne 0 ]]; then
+            echo "At least one product or checkout URL returned an unreachable/error status."
+            exit 1
+          fi
+
+      - name: Confirm webhook route rejects unsigned requests safely
+        shell: bash
+        run: |
+          set -euo pipefail
+          code="$(curl --silent --show-error --output /tmp/whop-response.json --write-out '%{http_code}' --max-time 15 \
+            -X POST -H 'content-type: application/json' --data '{}' \
+            https://n3mak-gateway.n3mak.workers.dev/webhooks/whop)"
+          printf 'unsigned_webhook_http_status=%s\n' "$code"
+          cat /tmp/whop-response.json
+          case "$code" in
+            400|401|403) ;;
+            *) echo "Unexpected response from unsigned webhook request."; exit 1 ;;
+          esac

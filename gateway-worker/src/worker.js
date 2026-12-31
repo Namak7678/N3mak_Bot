@@ -628,7 +628,7 @@ async function handleWhop(req, env) {
   }
   const md = data.metadata || (data.membership && data.membership.metadata) || {};
   const telegramId = Number(md.telegram_id || data.telegram_id) || null;
-  const email = data.email || (data.user && data.user.email) || null;
+  const email = data.customer_email || data.email || (data.user && data.user.email) || null;
   const r = await fulfill(env, req, {
     plan,
     membershipId: String(membershipId),

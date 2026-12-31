@@ -2,7 +2,7 @@ import './globals.css';
 import Navbar from './Navbar';
 
 export const metadata = {
-  title: 'N3mak AI Gateway — Pioneer $3',
+  title: 'N3mak — AI Business Automation',
   description: 'Multi-model AI gateway. Key delivered via @N3mak_bot within a few hours.',
 };
 

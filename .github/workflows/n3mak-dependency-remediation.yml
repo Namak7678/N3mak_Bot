@@ -1,0 +1,73 @@
+name: N3mak Dependency Remediation
+
+on:
+  push:
+    branches:
+      - feat/free-for-dev-ops-hardening
+    paths:
+      - "bot/package.json"
+      - "bot/package-lock.json"
+      - "bot/Dockerfile"
+      - ".github/workflows/n3mak-dependency-remediation.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: n3mak-dependency-remediation
+  cancel-in-progress: true
+
+jobs:
+  update-and-verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: bot
+    steps:
+      - name: Checkout remediation branch
+        uses: actions/checkout@v4
+        with:
+          ref: feat/free-for-dev-ops-hardening
+          fetch-depth: 0
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+          cache-dependency-path: bot/package-lock.json
+      - name: Regenerate lockfile without force upgrades
+        run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+      - name: Install exact regenerated lockfile
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Run bot tests
+        run: npm test
+      - name: Audit production dependencies
+        id: audit
+        continue-on-error: true
+        run: npm audit --omit=dev --audit-level=high
+      - name: Build non-root production Docker image
+        run: docker build --pull --tag n3mak-bot-remediation:${GITHUB_SHA} .
+      - name: Commit verified lockfile update to remediation branch
+        if: success()
+        working-directory: .
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if git diff --quiet -- bot/package-lock.json; then
+            echo "Lockfile already matches package.json."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add bot/package-lock.json
+          git commit -m "fix: refresh patched production dependency resolutions [skip ci]"
+          git push origin HEAD:feat/free-for-dev-ops-hardening
+      - name: Enforce high-severity dependency audit
+        if: steps.audit.outcome == 'failure'
+        working-directory: .
+        run: |
+          echo "High-severity production dependency advisories remain. Keep PR in draft."
+          exit 1

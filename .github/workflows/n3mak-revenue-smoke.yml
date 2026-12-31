@@ -66,7 +66,12 @@ jobs:
             https://n3mak-gateway.n3mak.workers.dev/webhooks/whop)"
           printf 'unsigned_webhook_http_status=%s\n' "$code"
           cat /tmp/whop-response.json
-          case "$code" in
-            400|401|403) ;;
-            *) echo "Unexpected response from unsigned webhook request."; exit 1 ;;
-          esac
+          if [[ "$code" != "401" ]]; then
+            echo "Expected HTTP 401 for an unsigned webhook request."
+            exit 1
+          fi
+          jq -e '.error == "WHOP_SIG_MISSING"' /tmp/whop-response.json
+          if jq -e '.error == "WHOP_SECRET_MISSING"' /tmp/whop-response.json >/dev/null; then
+            echo "BLOCKER: WHOP_WEBHOOK_SECRET is not configured on the live Worker."
+            exit 1
+          fi

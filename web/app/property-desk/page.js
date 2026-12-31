@@ -69,7 +69,23 @@ export default function PropertyDeskPage() {
             ))}
           </div>
         </section>
-        <section style={styles.grid}>\n          <article style={{ ...styles.card, borderColor: "#2c6970" }}>\n            <h2 style={styles.h2}>{de ? "Pilotpaket — 149 € einmalig" : "Pilot package — €149 one-time"}</h2>\n            <p style={styles.muted}>{de ? "14-tägige Validierung eines einzelnen Mieteranfrage-Prozesses." : "14-day validation of one tenant-request workflow."}</p>\n            <ul style={styles.muted}>\n              <li>{de ? "Ein abgegrenzter Anfrageprozess" : "One defined request workflow"}</li>\n              <li>{de ? "Bis zu 25 anonymisierte Beispielanfragen" : "Up to 25 anonymised sample requests"}</li>\n              <li>{de ? "KI-gestützte Antwortentwürfe mit menschlicher Prüfung" : "AI-assisted reply drafts with human review"}</li>\n              <li>{de ? "Abschlussbericht mit Empfehlungen" : "Final findings and recommendations"}</li>\n            </ul>\n          </article>\n          <article style={styles.card}>\n            <h2 style={styles.h2}>{de ? "Klare Pilotgrenzen" : "Clear pilot boundaries"}</h2>\n            <p style={styles.muted}>{de ? "Der Pilot ist eine betreute Validierung mit Beispieldaten oder freigegebenen anonymisierten Fällen. Keine Live-Integration, keine Verarbeitung echter Mieterdaten und keine garantierten Einsparungen sind enthalten. Eine produktive Einführung wird separat geplant und angeboten." : "This is a supervised validation using sample data or approved anonymised cases. It does not include live integrations, processing real tenant data or guaranteed savings. Any production rollout is scoped and quoted separately."}</p>\n          </article>\n        </section>\n        <section style={{ ...styles.card, borderColor: "#2c6970", marginBottom: 44 }}>
+        <section style={styles.grid}>
+          <article style={{ ...styles.card, borderColor: "#2c6970" }}>
+            <h2 style={styles.h2}>{de ? "Pilotpaket — 149 € einmalig" : "Pilot package — €149 one-time"}</h2>
+            <p style={styles.muted}>{de ? "14-tägige Validierung eines einzelnen Mieteranfrage-Prozesses." : "14-day validation of one tenant-request workflow."}</p>
+            <ul style={styles.muted}>
+              <li>{de ? "Ein abgegrenzter Anfrageprozess" : "One defined request workflow"}</li>
+              <li>{de ? "Bis zu 25 anonymisierte Beispielanfragen" : "Up to 25 anonymised sample requests"}</li>
+              <li>{de ? "KI-gestützte Antwortentwürfe mit menschlicher Prüfung" : "AI-assisted reply drafts with human review"}</li>
+              <li>{de ? "Abschlussbericht mit Empfehlungen" : "Final findings and recommendations"}</li>
+            </ul>
+          </article>
+          <article style={styles.card}>
+            <h2 style={styles.h2}>{de ? "Klare Pilotgrenzen" : "Clear pilot boundaries"}</h2>
+            <p style={styles.muted}>{de ? "Der Pilot ist eine betreute Validierung mit Beispieldaten oder freigegebenen anonymisierten Fällen. Keine Live-Integration, keine Verarbeitung echter Mieterdaten und keine garantierten Einsparungen sind enthalten. Eine produktive Einführung wird separat geplant und angeboten." : "This is a supervised validation using sample data or approved anonymised cases. It does not include live integrations, processing real tenant data or guaranteed savings. Any production rollout is scoped and quoted separately."}</p>
+          </article>
+        </section>
+        <section style={{ ...styles.card, borderColor: "#2c6970", marginBottom: 44 }}>
           <h2 style={styles.h2}>{de ? "So starten wir den Pilot" : "How the pilot starts"}</h2>
           <ol style={{ ...styles.muted, paddingLeft: 22 }}>
             <li>{de ? "Wir wählen gemeinsam einen klar abgegrenzten Anfrageprozess." : "We select one clearly defined request workflow together."}</li>

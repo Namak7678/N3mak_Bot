@@ -1,68 +1,74 @@
 # N3mak — Free tooling assessment and integration register
 
-**Status:** assessment recorded; security scanning, dependency auditing and dependency-update policy prepared on an isolated branch. No production service was deployed and no paid plan was enabled.
+**Status:** open draft PR on an isolated branch. Gitleaks and the bot test suite passed in CI; the production dependency audit remains failing. Gatus configuration and a checksum-pinned Trivy scan workflow have been added. No production service was deployed and no paid plan was enabled.
 
-## Source catalogue
+## Existing controls and defect discovered
 
-- [ripienaar/free-for-dev](https://github.com/ripienaar/free-for-dev) is a curated catalogue of hosted developer services with free tiers. It is not an installable application and explicitly excludes self-hosted software from its scope.
-- Open-source tools below were separately located on GitHub and assessed for fit with the current N3mak repository and runtime constraints.
+The repository already had:
+- Bot CI with unit tests and syntax checks.
+- Gateway tests, SARA LLM tests and Wrangler dry-run build.
+- A five-minute production heartbeat workflow.
 
-## Existing controls found in N3mak_Bot
+**Confirmed heartbeat defect:** the old workflow monitored the retired/secondary Render hostname and expected a plain-text health response. The repository's current Railway bot code exposes JSON `/health` and database/cache-aware JSON `/ready`; the active gateway exposes JSON `/health`. The monitor now targets the Railway bot and the existing N3mak gateway, validating their JSON response contracts. Runtime success still depends on the next scheduled GitHub Actions run.
 
-The repository already has:
-- `.github/workflows/n3mak-bot-ci.yml`: Node.js test suite and JavaScript syntax checks.
-- `.github/workflows/n3mak-gateway-checks.yml`: gateway tests, SARA LLM tests and Wrangler dry-run build.
-- `.github/workflows/n3mak-platform-monitor.yml`: scheduled five-minute checks against the existing Render bot `/health` and `/status` endpoints.
-- `bot/api/health.js`, `bot/api/ready.js` and associated tests.
+## Tool decisions and integration status
 
-The repository therefore already has a basic heartbeat. The immediate gaps were secret scanning, dependency vulnerability checks and a routine for safe dependency updates. These are being added to the existing CI and Dependabot rather than duplicating monitoring products.
+| Tool | Purpose | Integration status |
+|---|---|---|
+| [Gitleaks](https://github.com/gitleaks/gitleaks) | Detect committed secrets | Integrated into existing CI; first scan passed |
+| [Gatus](https://github.com/TwiN/gatus) | Continuous endpoint checks and status dashboard | Added pinned Docker Compose and config for bot liveness, bot readiness and gateway health; not started because no approved persistent Docker host is attached |
+| [Trivy](https://github.com/aquasecurity/trivy) | Filesystem, dependency and infrastructure scanning | Added weekly/manual/PR workflow; downloads official v0.77.0 release and verifies exact SHA-256 before running; report-only until findings are reviewed |
+| [GlitchTip](https://github.com/GlitchTip/GlitchTip) | Self-hosted exception tracking | Deferred: requires persistent application/database host |
+| [Beszel](https://github.com/henrygd/beszel) | Host/container resource monitoring | Deferred: managed Railway/Cloudflare services do not expose host-level agent access |
+| [changedetection.io](https://github.com/dgtlmoon/changedetection.io) | Website/feed change monitoring | Separate opportunity-intelligence workstream |
+| [Dependabot](https://github.com/dependabot) | Dependency update proposals | Weekly npm and GitHub Actions updates configured |
 
-## Candidate tools
+## Gatus deployment
 
-| Tool | Purpose | Fit for N3mak | Decision |
-|---|---|---|---|
-| [Gitleaks](https://github.com/gitleaks/gitleaks) | Detect credentials accidentally committed to Git | High; protects bot tokens, API keys and payment secrets | Gitleaks scan passed on the first GitHub Actions run |
-| [Trivy](https://github.com/aquasecurity/trivy) | Scan dependencies, filesystems, containers and IaC | High after Docker/container build paths are standardized | Next phase; avoid duplicate scans until scope is defined |
-| [Gatus](https://github.com/TwiN/gatus) | Configurable endpoint checks and status page | High for bot, gateway, webhook and business endpoints | Pilot only after endpoint URLs and expected responses are verified |
-| [GlitchTip](https://github.com/GlitchTip/GlitchTip) | Self-hosted exception/error tracking with Sentry SDK compatibility | Medium; requires a persistent app/database deployment | Defer until a no-cost persistent host is confirmed |
-| [Beszel](https://github.com/henrygd/beszel) | Lightweight host/container metrics | Medium; useful for a VPS/Docker host, not a managed Render service it cannot access | Do not deploy on the current managed runtime |
-| [changedetection.io](https://github.com/dgtlmoon/changedetection.io) | Monitor changes on public pages and feeds | Medium; useful for opportunity and competitor intelligence | Separate product workflow, not a core reliability fix |
-| [Renovate](https://github.com/renovatebot/renovate) | Automated dependency update PRs | High, but overlaps with GitHub Dependabot | Prefer built-in Dependabot to avoid another service |
+- Compose file: `ops/monitoring/docker-compose.yml`.
+- Config: `ops/monitoring/gatus/config/config.yaml`.
+- Dashboard binds only to `127.0.0.1:8080`; do not expose it publicly without authentication/reverse-proxy controls.
+- SQLite data is stored in `ops/monitoring/gatus/data`.
+- Defaults point to the existing Railway bot and Cloudflare Worker gateway. No new service, domain, account, token or subscription is created.
+- Start only on a user-controlled persistent Docker host after reviewing the compose file: `docker compose -f ops/monitoring/docker-compose.yml up -d`.
 
-## Current branch changes
+## Trivy supply-chain controls
 
-- `.github/workflows/n3mak-bot-ci.yml`: Gitleaks secret scan, production npm audit, lockfile-based `npm ci`, unit tests and JavaScript syntax validation.
-- `.github/dependabot.yml`: weekly npm and GitHub Actions dependency update proposals.
-- `bot/package-lock.json` remains the dependency source of truth; CI no longer uses a floating `npm install`.
-- CI now runs unit tests and syntax checks even when the dependency audit fails, then returns a failed overall result if high-severity advisories remain.
-- No production deployment is part of this CI workflow.
+- Official Trivy release selected: `v0.77.0`, published 2026-12-01 and marked immutable by GitHub.
+- Linux x86_64 archive SHA-256 pinned to the GitHub release asset digest: `c9504e6ff8184b91e8e7266c84ad8538f76347f1e5488e07cb083855883cd9a6`.
+- Workflow does not use the third-party Trivy GitHub Action; it downloads the official release archive and verifies the digest before execution.
+- Initial mode is report-only (`--exit-code 0`) so existing builds are not blocked by untriaged findings. Promote to a blocking gate only after reviewing results and remediation.
+- The March 2026 Trivy supply-chain incident is documented as the reason for strict version and digest verification.
 
-## Verified security findings
+## Dependency findings from the first CI run
 
-The first GitHub Actions run produced:
-- Gitleaks: **passed**; no secret finding was reported by that run.
-- Dependency installation: **passed** using the committed lockfile.
-- Production dependency audit: **failed** with **28 reported vulnerabilities (24 moderate, 4 high)**.
-- Confirmed advisories in the report include:
-  - `body-parser <1.20.9`, high severity, GHSA-27r3-jxmh-p828 (request-body denial of service).
-  - `@opentelemetry/core <2.8.0`, moderate severity, GHSA-8988-4f7v-96qf (unbounded memory allocation in W3C Baggage propagation).
-  - `uuid <11.1.1`, moderate severity, GHSA-w5hq-g745-h8pq.
-  - `qs 6.7.0–6.16.0`, moderate severity, GHSA-6pq8-jhm2-2vcw.
-- npm reports that a blanket `npm audit fix --force` would introduce breaking upgrades to the OpenTelemetry SDK and node-cron. Do not apply that blindly. Resolve through controlled compatible dependency updates and rerun the complete test suite.
+- Gitleaks: passed; no secret finding was reported by that run.
+- Locked dependency installation: passed.
+- Bot unit tests: passed in the latest observed run.
+- Production npm audit: failed; 28 advisories (24 moderate, 4 high).
+- Main dependency chains:
+  - `body-parser <1.20.9`, high severity, GHSA-27r3-jxmh-p828.
+  - OpenTelemetry packages pinned at `0.214.0` / core `2.6.1`, affected by GHSA-8988-4f7v-96qf; npm audit suggests a coordinated SDK upgrade to `@opentelemetry/sdk-node@0.223.3`.
+  - `node-cron@3.0.3` pins `uuid@8.3.2`, affected by GHSA-w5hq-g745-h8pq. npm's proposed forced fix jumps to node-cron 4.x, a breaking major; do not force this without scheduler regression tests.
+  - `qs@6.16.0` is within the affected range GHSA-6pq8-jhm2-2vcw.
+- No blind `npm audit fix --force` was applied.
 
-## Next implementation order
+## Next steps
 
-1. Use Dependabot proposals to update vulnerable direct/transitive packages without forcing breaking upgrades.
-2. Run `npm audit --omit=dev --audit-level=high` and the complete bot test suite again; keep the security gate failing until high-severity findings are resolved.
-3. Expand the existing heartbeat checks to include the active gateway and other verified endpoints; keep a single monitoring path rather than duplicate uptime tools.
-4. Pilot Gatus only if the existing scheduled GitHub monitor cannot cover required assertions or alerting.
-5. Add Trivy when container and infrastructure build artifacts are stable.
-6. Consider GlitchTip only after confirming persistent storage and zero-cost hosting.
+1. Read the first live run of the corrected heartbeat and confirm Railway bot liveness/readiness and gateway health.
+2. Run the new Trivy workflow and review its HIGH/CRITICAL output.
+3. Remediate npm dependency chains in a separate lockfile update with tests: update the OpenTelemetry family together, update body-parser/qs within compatible ranges, and evaluate node-cron/uuid without an untested major upgrade.
+4. Start Gatus only on an approved persistent host; do not create a new paid runtime.
+5. Keep PR #62 unmerged until the dependency audit and security review are clean.
 
-## Safety and cost rules
+## Revenue path
 
-- No paid services, paid API plans, or credit-card trials.
+The existing gateway already has paid Pioneer, Starter and Pro plans and checkout links in the README. This tooling PR does not create revenue by itself. The immediate revenue work must verify the live checkout-to-webhook-to-key-fulfillment path end-to-end, then publish the existing offer and track paid activations and reconciled receipts. No payment test may charge a real card or create a paid subscription without explicit approval.
+
+## Cost and safety rules
+
+- Zero paid services, paid API plans, or credit-card trials.
 - No production deploy from this branch.
-- No copying external secrets into repository files or CI logs.
-- Do not install host agents on managed platforms where host access is unavailable.
-- Check project activity, license, deployment requirements, resource footprint and data handling before adding any service.
+- No new bot, token, or duplicate monitoring stack.
+- Never expose health payloads containing internal IDs or secrets.
+- Verify licenses, release provenance, versions and runtime requirements before installation.

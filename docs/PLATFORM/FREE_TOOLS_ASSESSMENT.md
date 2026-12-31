@@ -1,84 +1,107 @@
-# N3mak — Free tooling assessment and integration register
+# N3mak — Free tooling, reliability and revenue integration register
 
-**Status:** open draft PR on an isolated branch. Gitleaks and the bot unit tests passed in CI. Gatus configuration, checksum-pinned Trivy scan, Docker reproducibility fix and revenue-funnel smoke tests have been added. No production service was deployed and no paid plan was enabled.
+**Working state:** open draft PR #62 on an isolated branch. No production deployment, paid subscription, real purchase or customer outreach was performed.
 
-## Existing controls and defect discovered
+## Verified changes in the branch
 
-The repository already had:
-- Bot CI with unit tests and syntax checks.
-- Gateway tests, SARA LLM tests and Wrangler dry-run build.
-- A five-minute production heartbeat workflow.
+- Gitleaks secret scanning integrated into existing CI.
+- Trivy v0.77.0 integrated with a verified release-archive SHA-256; medium/high/critical findings now block the scan.
+- Gatus monitoring configuration and local-only Docker Compose prepared for persistent hosting.
+- Production Dockerfile now uses `npm ci`, a non-root `node` user and Node.js 22.
+- Dependabot configured for weekly npm and GitHub Actions update proposals.
+- Dependency remediation updated OpenTelemetry to 0.223.3, `uuid` to 11.1.1, `body-parser` to 1.20.9, `qs` to 6.16.3 and `protobufjs` to 7.6.6.
+- The lockfile was regenerated using non-forced compatible updates and committed to this branch.
 
-**Confirmed heartbeat defect:** the old workflow monitored the retired/secondary Render hostname and expected a plain-text health response. The repository's current Railway bot code exposes JSON `/health` and database/cache-aware JSON `/ready`; the active gateway exposes JSON `/health`. The monitor now checks the Railway bot liveness/readiness and the existing N3mak gateway independently. Latest observed run: gateway returned valid JSON and passed; both Railway bot routes returned HTTP 404, so the overall health check correctly fails. Railway environment inspection independently reports the bot, API, Redis and Postgres services offline; the bot's latest deployment is FAILED and the API has no live deployment. A staged Railway patch remains uncommitted; it was not accepted or deployed.
+## Test evidence
 
-## Tool decisions and integration status
+Latest completed verification before the Node 22 refresh:
+- Gitleaks: passed; no finding reported.
+- Bot tests: 43 passed, 0 failed.
+- Production npm audit at moderate threshold: found 0 vulnerabilities.
+- Production Docker image build: passed.
+- Trivy v0.77.0 scan of `bot` and `gateway-worker`: no medium/high/critical findings and no misconfiguration findings.
+- Gateway test-and-bundle workflow: passed.
+- Public revenue smoke test: passed without making a purchase.
 
-| Tool | Purpose | Integration status |
+A new verification run is underway for the Node.js 22 base image and the blocking Trivy scan that now also includes `ops/monitoring`.
+
+## Production monitoring defect and live service state
+
+The original five-minute heartbeat monitored a stale Render hostname and expected a plain-text health response. The repository's current Railway bot exposes JSON `/health` and `/ready`; the Cloudflare gateway exposes JSON `/health`.
+
+The corrected heartbeat tests all endpoints independently:
+- Railway bot `/health`: HTTP 404.
+- Railway bot `/ready`: HTTP 404.
+- Cloudflare gateway `/health`: HTTP 200 with `ok=true` and `service=n3mak-gateway`.
+
+Railway environment inspection reports the bot, API, Redis and Postgres services offline; the bot's latest deployment is failed and the API has no live deployment. A staged Railway patch remains uncommitted and was not accepted or deployed. The specifically approved Render workspace contains no services. The Cloudflare connector's current account cannot see the Worker, although its public endpoint is reachable.
+
+## Tool decisions
+
+| Tool | Purpose | Status |
 |---|---|---|
-| [Gitleaks](https://github.com/gitleaks/gitleaks) | Detect committed secrets | Integrated into existing CI; first scan passed |
-| [Gatus](https://github.com/TwiN/gatus) | Continuous endpoint checks and status dashboard | Added pinned Docker Compose and config for bot liveness, bot readiness and gateway health; not started because no approved persistent Docker host is attached |
-| [Trivy](https://github.com/aquasecurity/trivy) | Filesystem, dependency and infrastructure scanning | Added weekly/manual/PR workflow; downloads official v0.77.0 release and verifies exact SHA-256 before running; report-only until findings are reviewed |
-| [GlitchTip](https://github.com/GlitchTip/GlitchTip) | Self-hosted exception tracking | Deferred: requires persistent application/database host |
-| [Beszel](https://github.com/henrygd/beszel) | Host/container resource monitoring | Deferred: managed Railway/Cloudflare services do not expose host-level agent access |
-| [changedetection.io](https://github.com/dgtlmoon/changedetection.io) | Website/feed change monitoring | Separate opportunity-intelligence workstream |
+| [Gitleaks](https://github.com/gitleaks/gitleaks) | Detect committed secrets | Integrated and passed |
+| [Trivy](https://github.com/aquasecurity/trivy) | Dependency and infrastructure scanning | Integrated; release digest verified; blocking gate enabled |
+| [Gatus](https://github.com/TwiN/gatus) | Continuous endpoint checks and status dashboard | Config and Compose added; not running because no approved persistent Docker host is attached |
 | [Dependabot](https://github.com/dependabot) | Dependency update proposals | Weekly npm and GitHub Actions updates configured |
+| [GlitchTip](https://github.com/GlitchTip/GlitchTip) | Self-hosted exception tracking | Deferred until a persistent zero-cost host is confirmed |
+| [Beszel](https://github.com/henrygd/beszel) | Host/container resource monitoring | Deferred; managed Railway/Cloudflare services do not expose host-level agent access |
+| [changedetection.io](https://github.com/dgtlmoon/changedetection.io) | Website/feed change monitoring | Separate opportunity-intelligence workstream |
 
-## Gatus deployment
+## Gatus deployment notes
 
-- Compose file: `ops/monitoring/docker-compose.yml`.
+- Compose: `ops/monitoring/docker-compose.yml`.
 - Config: `ops/monitoring/gatus/config/config.yaml`.
-- Dashboard binds only to `127.0.0.1:8080`; do not expose it publicly without authentication/reverse-proxy controls.
+- Checks bot liveness, bot readiness/database/cache, and gateway health.
+- Dashboard binds only to `127.0.0.1:8080`; do not expose publicly without authentication and reverse-proxy controls.
 - SQLite data is stored in `ops/monitoring/gatus/data`.
-- Defaults point to the existing Railway bot and Cloudflare Worker gateway. No new service, domain, account, token or subscription is created.
-- Start only on a user-controlled persistent Docker host after reviewing the compose file: `docker compose -f ops/monitoring/docker-compose.yml up -d`.
+- No new account, domain, token, service or subscription is created.
+- Start only on a user-controlled persistent Docker host: `docker compose -f ops/monitoring/docker-compose.yml up -d`.
 
 ## Trivy supply-chain controls
 
-- Official Trivy release selected: `v0.77.0`, published 2026-12-01 and marked immutable by GitHub.
-- Linux x86_64 archive SHA-256 pinned to the GitHub release asset digest: `c9504e6ff8184b91e8e7266c84ad8538f76347f1e5488e07cb083855883cd9a6`.
-- Workflow does not use the third-party Trivy GitHub Action; it downloads the official release archive and verifies the digest before execution.
-- Initial mode is report-only (`--exit-code 0`) so existing builds are not blocked by untriaged findings. Promote to a blocking gate only after reviewing results and remediation.
-- The March 2026 Trivy supply-chain incident is documented as the reason for strict version and digest verification.
+- Official release: `v0.77.0`, published 2026-12-01 and marked immutable by GitHub.
+- Linux x86_64 archive SHA-256: `c9504e6ff8184b91e8e7266c84ad8538f76347f1e5488e07cb083855883cd9a6`.
+- The workflow downloads the official release archive and verifies the digest; it does not use the third-party Trivy GitHub Action.
+- The scan now fails on medium, high or critical vulnerability/misconfiguration findings.
 
-## Dependency findings from the first CI run
+## Revenue funnel evidence and remaining gaps
 
-- Gitleaks: passed; no secret finding was reported by that run.
-- Locked dependency installation: passed.
-- Bot unit tests: passed after the dependency remediation.
-- Gateway test-and-bundle workflow: passed.
-- Production Docker image build: passed with lockfile-based install and non-root runtime user.
-- Dependency remediation workflow: passed; the generated lockfile was committed back to the draft PR branch.
-- `npm audit --omit=dev --audit-level=high`: **found 0 vulnerabilities** after the compatible updates. The CI threshold is being tightened to moderate-or-higher.
-- Railway production: bot, API, Redis and Postgres report offline; no active deployments. The Railway bot's configured public hostname returns HTTP 404 for both `/health` and `/ready`.
-- Cloudflare gateway: public `/health` returned `{\"ok\":true,\"service\":\"n3mak-gateway\"}` in GitHub Actions.
-- Production npm audit: failed; 28 advisories (24 moderate, 4 high).
-- Main dependency chains:
-  - `body-parser` upgraded to `1.20.9` (patched).
-  - OpenTelemetry packages pinned at `0.214.0` / core `2.6.1`, affected by GHSA-8988-4f7v-96qf; npm audit suggests a coordinated SDK upgrade to `@opentelemetry/sdk-node@0.223.3`.
-  - `uuid` resolved to `11.1.1` using an explicit npm override; the existing `node-cron` major was retained and the bot tests passed.
-  - `qs` resolved to `6.16.3`; `protobufjs` resolved to `7.6.6`.
-- No blind `npm audit fix --force` was applied. Compatible fixes were applied with `npm audit fix --package-lock-only`, then exact lockfile installation, tests and Docker build.
+The existing gateway has Pioneer ($3), Starter ($9) and Pro ($49) Whop checkout plans, a public demo endpoint and a signed Whop webhook handler.
 
-## Next steps
+Verified from GitHub Actions:
+- Gateway health: HTTP 200.
+- Whop product page: HTTP 200.
+- All three checkout URLs: HTTP 200.
+- Unsigned webhook request: HTTP 401, as expected.
 
-1. Read the first live run of the corrected heartbeat and confirm Railway bot liveness/readiness and gateway health.
-2. Run the new Trivy workflow and review its HIGH/CRITICAL output.
-3. Remediate npm dependency chains in a separate lockfile update with tests: update the OpenTelemetry family together, update body-parser/qs within compatible ranges, and evaluate node-cron/uuid without an untested major upgrade.
-4. Start Gatus only on an approved persistent host; do not create a new paid runtime.
-5. Keep PR #62 unmerged until the dependency audit and security review are clean.
+Not verified:
+- Whop dashboard webhook URL and event subscriptions.
+- Presence of the production Worker secret `WHOP_WEBHOOK_SECRET`.
+- Signed payment event → D1 membership deduplication → key minting → Telegram delivery.
+- A real paid customer or reconciled revenue.
 
-## Revenue path
-
-The existing gateway has paid Pioneer ($3), Starter ($9) and Pro ($49) plans, Whop checkout links, a public demo endpoint and a signed Whop webhook handler. A new zero-charge smoke workflow checks the gateway, product/checkout URL reachability and safe rejection of unsigned webhook requests. These checks do not purchase, create a subscription, or prove that paid fulfillment works end-to-end. Revenue cannot be claimed until a real buyer completes checkout and the signed webhook activates a key; do not make a real payment or create a paid subscription for testing without explicit approval.
+The code accepts `payment.succeeded`, `membership.activated` and `membership.went_valid`. The current public health and checkout checks do not prove that the fulfillment chain is configured. No real payment was made.
 
 ## Credential exposure warning
 
-Railway service metadata exposed one environment-variable **name** that matched the format of a Telegram bot token. The actual `TELEGRAM_BOT_TOKEN` value was not read or copied. Treat the bot token as exposed: rotate it through BotFather, then update the existing Railway `TELEGRAM_BOT_TOKEN` secret and dependent webhook configuration together. Do not publish the token or its malformed variable name. This is not a reason to create a second bot.
+Railway service metadata exposed one environment-variable **name** matching the format of a Telegram bot token. The actual `TELEGRAM_BOT_TOKEN` value was not read or copied. Treat that token as exposed: rotate it through BotFather, then update the existing Railway `TELEGRAM_BOT_TOKEN` secret and dependent webhook configuration. Do not publish the token or the malformed variable name. This is not a reason to create a second bot.
 
-## Cost and safety rules
+## Sales prospecting constraint
+
+Apollo's free plan rejects the AI prospecting and people-search API endpoints. The zero-credit company lookup works, but the result set is not sufficient to qualify decision-makers. No credits were spent, no contacts were enriched, and no outreach was sent.
+
+## Next actions
+
+1. Confirm the new Node.js 22 and blocking Trivy runs pass.
+2. Rotate the exposed Telegram token and update the existing secret through the authorized account.
+3. Restore the Railway bot/API/database services in a controlled environment, then request explicit approval before any production deployment.
+4. Verify Whop's webhook settings and Worker secrets through access to the Cloudflare account that owns `n3mak-gateway` and the Whop dashboard.
+5. Run a signed, non-charge test event if Whop provides a test mode; otherwise verify with the first real buyer only after the owner approves the test.
+
+## Cost and deployment guardrails
 
 - Zero paid services, paid API plans, or credit-card trials.
 - No production deploy from this branch.
 - No new bot, token, or duplicate monitoring stack.
 - Never expose health payloads containing internal IDs or secrets.
-- Verify licenses, release provenance, versions and runtime requirements before installation.

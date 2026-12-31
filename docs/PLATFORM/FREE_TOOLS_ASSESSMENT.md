@@ -44,18 +44,20 @@ The repository already had:
 
 - Gitleaks: passed; no secret finding was reported by that run.
 - Locked dependency installation: passed.
-- Bot unit tests: passed in the latest observed run.
+- Bot unit tests: passed after the dependency remediation.
 - Gateway test-and-bundle workflow: passed.
-- Docker image build with the updated lockfile-based Dockerfile: pending in the latest observed CI run.
+- Production Docker image build: passed with lockfile-based install and non-root runtime user.
+- Dependency remediation workflow: passed; the generated lockfile was committed back to the draft PR branch.
+- `npm audit --omit=dev --audit-level=high`: **found 0 vulnerabilities** after the compatible updates. The CI threshold is being tightened to moderate-or-higher.
 - Railway production: bot, API, Redis and Postgres report offline; no active deployments. The Railway bot's configured public hostname returns HTTP 404 for both `/health` and `/ready`.
 - Cloudflare gateway: public `/health` returned `{\"ok\":true,\"service\":\"n3mak-gateway\"}` in GitHub Actions.
 - Production npm audit: failed; 28 advisories (24 moderate, 4 high).
 - Main dependency chains:
-  - `body-parser <1.20.9`, high severity, GHSA-27r3-jxmh-p828.
+  - `body-parser` upgraded to `1.20.9` (patched).
   - OpenTelemetry packages pinned at `0.214.0` / core `2.6.1`, affected by GHSA-8988-4f7v-96qf; npm audit suggests a coordinated SDK upgrade to `@opentelemetry/sdk-node@0.223.3`.
-  - `node-cron@3.0.3` pins `uuid@8.3.2`, affected by GHSA-w5hq-g745-h8pq. npm's proposed forced fix jumps to node-cron 4.x, a breaking major; do not force this without scheduler regression tests.
-  - `qs@6.16.0` is within the affected range GHSA-6pq8-jhm2-2vcw.
-- No blind `npm audit fix --force` was applied.
+  - `uuid` resolved to `11.1.1` using an explicit npm override; the existing `node-cron` major was retained and the bot tests passed.
+  - `qs` resolved to `6.16.3`; `protobufjs` resolved to `7.6.6`.
+- No blind `npm audit fix --force` was applied. Compatible fixes were applied with `npm audit fix --package-lock-only`, then exact lockfile installation, tests and Docker build.
 
 ## Next steps
 

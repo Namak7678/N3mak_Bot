@@ -77,7 +77,7 @@ function normalizeWhopPayment(data) {
     ok: true,
     paymentId,
     membershipId: data.membership_id ? String(data.membership_id) : null,
-    planId: String(data.variant_id || data.plan_id || ""),
+    planId: String(data.variant_id || data.plan_id || (data.plan && data.plan.id) || (typeof data.plan === "string" ? data.plan : "")),
     currency,
     decimals,
     grossAmount,

@@ -52,7 +52,7 @@ jobs:
       - name: Audit production dependencies
         id: dependency_audit
         continue-on-error: true
-        run: npm audit --omit=dev --audit-level=high
+        run: npm audit --omit=dev --audit-level=moderate
       - name: Run test suite
         run: npm test
       - name: Validate JavaScript syntax
@@ -63,5 +63,5 @@ jobs:
       - name: Enforce dependency audit result
         if: steps.dependency_audit.outcome == 'failure'
         run: |
-          echo "High-severity production dependency advisories remain. See the npm audit step above."
+          echo "Moderate-or-higher production dependency advisories remain. See the npm audit step above."
           exit 1

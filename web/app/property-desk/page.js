@@ -40,7 +40,7 @@ export default function PropertyDeskPage() {
         ["Your team stays in control", "Sensitive and urgent cases are escalated to your staff. No automated emergency decisions."],
       ];
   return (
-    <main style={styles.page}>
+    <main lang={de ? "de" : "en"} dir="ltr" style={styles.page}>
       <div style={styles.wrap}>
         <nav style={styles.nav}>
           <div style={styles.brand}>N3MAK · AI BUSINESS AUTOMATION</div>

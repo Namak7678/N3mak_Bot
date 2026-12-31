@@ -1,6 +1,14 @@
 name: N3mak Trivy Security Scan
 
 on:
+  push:
+    branches:
+      - feat/free-for-dev-ops-hardening
+    paths:
+      - "bot/**"
+      - "gateway-worker/**"
+      - "web/**"
+      - ".github/workflows/n3mak-trivy-scan.yml"
   pull_request:
     paths:
       - "bot/**"

@@ -1,6 +1,6 @@
 # N3mak — Free tooling assessment and integration register
 
-**Status:** open draft PR on an isolated branch. Gitleaks and the bot test suite passed in CI; the production dependency audit remains failing. Gatus configuration and a checksum-pinned Trivy scan workflow have been added. No production service was deployed and no paid plan was enabled.
+**Status:** open draft PR on an isolated branch. Gitleaks and the bot unit tests passed in CI. Gatus configuration, checksum-pinned Trivy scan, Docker reproducibility fix and revenue-funnel smoke tests have been added. No production service was deployed and no paid plan was enabled.
 
 ## Existing controls and defect discovered
 
@@ -9,7 +9,7 @@ The repository already had:
 - Gateway tests, SARA LLM tests and Wrangler dry-run build.
 - A five-minute production heartbeat workflow.
 
-**Confirmed heartbeat defect:** the old workflow monitored the retired/secondary Render hostname and expected a plain-text health response. The repository's current Railway bot code exposes JSON `/health` and database/cache-aware JSON `/ready`; the active gateway exposes JSON `/health`. The monitor now targets the Railway bot and the existing N3mak gateway, validating their JSON response contracts. Runtime success still depends on the next scheduled GitHub Actions run.
+**Confirmed heartbeat defect:** the old workflow monitored the retired/secondary Render hostname and expected a plain-text health response. The repository's current Railway bot code exposes JSON `/health` and database/cache-aware JSON `/ready`; the active gateway exposes JSON `/health`. The monitor now checks the Railway bot liveness/readiness and the existing N3mak gateway independently. Latest observed run: gateway returned valid JSON and passed; both Railway bot routes returned HTTP 404, so the overall health check correctly fails. Railway environment inspection independently reports the bot, API, Redis and Postgres services offline; the bot's latest deployment is FAILED and the API has no live deployment. A staged Railway patch remains uncommitted; it was not accepted or deployed.
 
 ## Tool decisions and integration status
 
@@ -45,6 +45,10 @@ The repository already had:
 - Gitleaks: passed; no secret finding was reported by that run.
 - Locked dependency installation: passed.
 - Bot unit tests: passed in the latest observed run.
+- Gateway test-and-bundle workflow: passed.
+- Docker image build with the updated lockfile-based Dockerfile: pending in the latest observed CI run.
+- Railway production: bot, API, Redis and Postgres report offline; no active deployments. The Railway bot's configured public hostname returns HTTP 404 for both `/health` and `/ready`.
+- Cloudflare gateway: public `/health` returned `{\"ok\":true,\"service\":\"n3mak-gateway\"}` in GitHub Actions.
 - Production npm audit: failed; 28 advisories (24 moderate, 4 high).
 - Main dependency chains:
   - `body-parser <1.20.9`, high severity, GHSA-27r3-jxmh-p828.
@@ -63,7 +67,11 @@ The repository already had:
 
 ## Revenue path
 
-The existing gateway already has paid Pioneer, Starter and Pro plans and checkout links in the README. This tooling PR does not create revenue by itself. The immediate revenue work must verify the live checkout-to-webhook-to-key-fulfillment path end-to-end, then publish the existing offer and track paid activations and reconciled receipts. No payment test may charge a real card or create a paid subscription without explicit approval.
+The existing gateway has paid Pioneer ($3), Starter ($9) and Pro ($49) plans, Whop checkout links, a public demo endpoint and a signed Whop webhook handler. A new zero-charge smoke workflow checks the gateway, product/checkout URL reachability and safe rejection of unsigned webhook requests. These checks do not purchase, create a subscription, or prove that paid fulfillment works end-to-end. Revenue cannot be claimed until a real buyer completes checkout and the signed webhook activates a key; do not make a real payment or create a paid subscription for testing without explicit approval.
+
+## Credential exposure warning
+
+Railway service metadata exposed one environment-variable **name** that matched the format of a Telegram bot token. The actual `TELEGRAM_BOT_TOKEN` value was not read or copied. Treat the bot token as exposed: rotate it through BotFather, then update the existing Railway `TELEGRAM_BOT_TOKEN` secret and dependent webhook configuration together. Do not publish the token or its malformed variable name. This is not a reason to create a second bot.
 
 ## Cost and safety rules
 

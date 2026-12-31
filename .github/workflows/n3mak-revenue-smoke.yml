@@ -85,8 +85,8 @@ jobs:
             echo "Expected HTTP 401 for an unsigned webhook request."
             exit 1
           fi
-          jq -e '.error == "WHOP_SIG_MISSING"' /tmp/whop-response.json
           if jq -e '.error == "WHOP_SECRET_MISSING"' /tmp/whop-response.json >/dev/null; then
-            echo "BLOCKER: WHOP_WEBHOOK_SECRET is not configured on the live Worker."
+            echo "::error::BLOCKER: WHOP_WEBHOOK_SECRET is not configured on the live Worker. Add the Whop signing secret to the existing Cloudflare Worker before accepting customer payments."
             exit 1
           fi
+          jq -e '.error == "WHOP_SIG_MISSING"' /tmp/whop-response.json

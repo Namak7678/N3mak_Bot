@@ -2,7 +2,6 @@ name: N3mak Production Heartbeat
 
 on:
   push:
-    branches: [main]
     paths:
       - ".github/workflows/n3mak-platform-monitor.yml"
   schedule:
@@ -17,36 +16,30 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  bot-health:
+  production-health:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - name: Select the live Telegram bot runtime
-        id: bot
+      - name: Check active Railway bot liveness
         shell: bash
         run: |
           set -euo pipefail
-          base="https://n3mak-bot-n7dx.onrender.com"
-          echo "base=${base}" >> "$GITHUB_OUTPUT"
-          echo "Monitoring the Render service that owns the active Telegram webhook."
+          response="$(curl --fail --silent --show-error --retry 3 --retry-delay 2 --retry-max-time 20 --retry-all-errors --max-time 10 "https://n3mak-bot-production.up.railway.app/health")"
+          printf '%s\n' "$response"
+          jq -e '.status == "ok" and .service == "n3mak-bot"' <<< "$response"
 
-      - name: Check bot liveness
-        env:
-          BASE_URL: ${{ steps.bot.outputs.base }}
+      - name: Check active Railway bot readiness
         shell: bash
         run: |
           set -euo pipefail
-          response="$(curl --fail --silent --show-error --retry 3 --retry-delay 2 --retry-max-time 20 --retry-all-errors --max-time 10 "${BASE_URL}/health")"
-          printf '%s\\n' "$response"
-          test "$response" = "n3mak bot ok"
+          response="$(curl --fail --silent --show-error --retry 3 --retry-delay 2 --retry-max-time 20 --retry-all-errors --max-time 10 "https://n3mak-bot-production.up.railway.app/ready")"
+          printf '%s\n' "$response"
+          jq -e '.status == "ready" and .service == "n3mak-bot" and .checks.database == "ready" and (.checks.redis != "unavailable")' <<< "$response"
 
-      - name: Check persistent database readiness
-        if: always()
-        env:
-          BASE_URL: ${{ steps.bot.outputs.base }}
+      - name: Check active N3mak gateway liveness
         shell: bash
         run: |
           set -euo pipefail
-          response="$(curl --fail --silent --show-error --retry 3 --retry-delay 2 --retry-max-time 20 --retry-all-errors --max-time 10 "${BASE_URL}/status")"
-          printf '%s\\n' "$response"
-          jq -e '.ok == true and .storage_ready == true and .uptime_s > 0' <<< "$response"
+          response="$(curl --fail --silent --show-error --retry 3 --retry-delay 2 --retry-max-time 20 --retry-all-errors --max-time 10 "https://n3mak-gateway.n3mak.workers.dev/health")"
+          printf '%s\n' "$response"
+          jq -e '.ok == true and .service == "n3mak-gateway"' <<< "$response"

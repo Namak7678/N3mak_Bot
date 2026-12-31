@@ -613,7 +613,7 @@ async function handleWhop(req, env) {
     (data.membership && data.membership.id) ||
     data.id;
   if (!membershipId) return json({ ok: true, skipped: 'no membership' });
-  if (/^payment\\.succeeded$/i.test(event)) {
+  if (/^payment\.succeeded$/i.test(event)) {
     let paymentResult;
     try {
       paymentResult = await recordWhopPayment(env, data, req.headers.get('webhook-id'));

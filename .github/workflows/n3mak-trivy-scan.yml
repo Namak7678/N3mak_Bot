@@ -51,13 +51,13 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          for target in bot gateway-worker; do
+          for target in bot gateway-worker ops/monitoring; do
             echo "Scanning $target"
             ./trivy fs \
               --scanners vuln,misconfig \
               --severity MEDIUM,HIGH,CRITICAL \
               --ignore-unfixed \
-              --exit-code 0 \
+              --exit-code 1 \
               --format table \
               --skip-dirs .git \
               "$target"

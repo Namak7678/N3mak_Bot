@@ -6,7 +6,7 @@
 
 - Gitleaks secret scanning integrated into existing CI.
 - Trivy v0.77.0 integrated with a verified release-archive SHA-256; medium/high/critical findings now block the scan.
-- Gatus monitoring configuration and local-only Docker Compose prepared for persistent hosting.
+- Gatus monitoring configuration and local-only Docker Compose prepared for persistent hosting; config boot-tested in an ephemeral CI container.
 - Production Dockerfile now uses `npm ci`, a non-root `node` user and Node.js 22.
 - Dependabot configured for weekly npm and GitHub Actions update proposals.
 - Dependency remediation updated OpenTelemetry to 0.223.3, `uuid` to 11.1.1, `body-parser` to 1.20.9, `qs` to 6.16.3 and `protobufjs` to 7.6.6.
@@ -54,7 +54,7 @@ Railway environment inspection reports the bot, API, Redis and Postgres services
 - Config: `ops/monitoring/gatus/config/config.yaml`.
 - Checks bot liveness, bot readiness/database/cache, and gateway health.
 - Dashboard binds only to `127.0.0.1:8080`; do not expose publicly without authentication and reverse-proxy controls.
-- SQLite data is stored in `ops/monitoring/gatus/data`.
+- SQLite data is stored in `ops/monitoring/gatus/data`. The Gatus v5.38.0 image is pinned to the exact digest verified by the CI pull.
 - No new account, domain, token, service or subscription is created.
 - Start only on a user-controlled persistent Docker host: `docker compose -f ops/monitoring/docker-compose.yml up -d`.
 

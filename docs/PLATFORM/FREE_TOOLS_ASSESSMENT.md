@@ -87,11 +87,9 @@ The code accepts `payment.succeeded`, `membership.activated` and `membership.wen
 
 Railway service metadata exposed one environment-variable **name** matching the format of a Telegram bot token. The actual `TELEGRAM_BOT_TOKEN` value was not read or copied. Treat the token as exposed: rotate it through BotFather, then update the existing Render bot secret and any remaining Railway copy. Do not publish the token or malformed variable name. This is not a reason to create a second bot.
 
-## Sales pipeline
+## CRM and outreach
 
-HubSpot account `N3mak Space X` contains 105 contacts and zero deals. An AI-focused contact search returned 10 records, including three CEO-level contacts. No deals, tasks, sequences or outreach were created. Apollo's free plan rejects its AI prospecting and people-search endpoints, so no credits were spent and no contacts were enriched.
-
-Public research indicates that Pond builds AI-agent infrastructure and Pango provides AI agents for e-commerce operations; both are plausible but unqualified prospects for an API gateway. This is a lead hypothesis, not a confirmed buyer. [Pond](https://joinpond.ai/) and [Pango](https://pango.ai/).
+No CRM records, deals, tasks, sequences or outreach were created as part of this infrastructure change.
 
 ## Next actions
 

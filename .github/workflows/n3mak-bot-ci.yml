@@ -5,11 +5,13 @@ on:
     branches: [main]
     paths:
       - "bot/**"
+      - "web/**"
       - ".github/workflows/n3mak-bot-ci.yml"
   pull_request:
     branches: [main]
     paths:
       - "bot/**"
+      - "web/**"
       - ".github/workflows/n3mak-bot-ci.yml"
   workflow_dispatch:
 
@@ -43,3 +45,25 @@ jobs:
       - name: Validate JavaScript syntax
         run: |
           find src -type f -name "*.js" -print0 | xargs -0 -r -n1 node --check
+
+  web-security:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - name: Install locked dependencies
+        run: npm ci --no-fund
+      - name: Audit production and development dependencies
+        run: npm audit --audit-level=moderate
+      - name: Build web application
+        run: npm run build

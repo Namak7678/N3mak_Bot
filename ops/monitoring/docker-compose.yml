@@ -7,7 +7,7 @@ services:
       - "127.0.0.1:8080:8080"
     environment:
       GATUS_CONFIG_PATH: /config/config.yaml
-      N3MAK_BOT_BASE_URL: ${N3MAK_BOT_BASE_URL:-https://n3mak-bot-production.up.railway.app}
+      N3MAK_BOT_BASE_URL: ${N3MAK_BOT_BASE_URL:-https://n3mak-bot-n7dx.onrender.com}
       N3MAK_GATEWAY_BASE_URL: ${N3MAK_GATEWAY_BASE_URL:-https://n3mak-gateway.n3mak.workers.dev}
     volumes:
       - ./gatus/config:/config:ro

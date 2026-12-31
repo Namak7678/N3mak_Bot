@@ -34,7 +34,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: "20"
+          node-version: "22"
           cache: npm
           cache-dependency-path: bot/package-lock.json
       - name: Regenerate lockfile without force upgrades
@@ -48,7 +48,7 @@ jobs:
       - name: Audit production dependencies
         id: audit
         continue-on-error: true
-        run: npm audit --omit=dev --audit-level=high
+        run: npm audit --omit=dev --audit-level=moderate
       - name: Build non-root production Docker image
         run: docker build --pull --tag n3mak-bot-remediation:${GITHUB_SHA} .
       - name: Commit verified lockfile update to remediation branch
@@ -71,5 +71,5 @@ jobs:
         if: steps.audit.outcome == 'failure'
         working-directory: .
         run: |
-          echo "High-severity production dependency advisories remain. Keep PR in draft."
+          echo "Moderate-or-higher production dependency advisories remain. Keep PR in draft."
           exit 1

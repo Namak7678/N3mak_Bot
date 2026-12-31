@@ -55,7 +55,7 @@ jobs:
             echo "Scanning $target"
             ./trivy fs \
               --scanners vuln,misconfig \
-              --severity HIGH,CRITICAL \
+              --severity MEDIUM,HIGH,CRITICAL \
               --ignore-unfixed \
               --exit-code 0 \
               --format table \

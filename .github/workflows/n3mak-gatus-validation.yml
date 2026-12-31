@@ -1,0 +1,64 @@
+name: N3mak Gatus Config Validation
+
+on:
+  push:
+    branches:
+      - feat/free-for-dev-ops-hardening
+    paths:
+      - "ops/monitoring/**"
+      - ".github/workflows/n3mak-gatus-validation.yml"
+  pull_request:
+    paths:
+      - "ops/monitoring/**"
+      - ".github/workflows/n3mak-gatus-validation.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: n3mak-gatus-validation-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate-config:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Start Gatus with the N3mak config
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/n3mak-gatus-data"
+          docker run --detach \
+            --name n3mak-gatus-validation \
+            --publish 127.0.0.1:8080:8080 \
+            --env GATUS_CONFIG_PATH=/config/config.yaml \
+            --env N3MAK_BOT_BASE_URL=https://n3mak-bot-production.up.railway.app \
+            --env N3MAK_GATEWAY_BASE_URL=https://n3mak-gateway.n3mak.workers.dev \
+            --volume "$GITHUB_WORKSPACE/ops/monitoring/gatus/config:/config:ro" \
+            --volume "$RUNNER_TEMP/n3mak-gatus-data:/data" \
+            twinproduction/gatus:v5.38.0
+          for attempt in $(seq 1 30); do
+            running="$(docker inspect --format '{{.State.Running}}' n3mak-gatus-validation 2>/dev/null || true)"
+            if [[ "$running" != "true" ]]; then
+              docker logs n3mak-gatus-validation || true
+              exit 1
+            fi
+            code="$(curl --silent --output /dev/null --write-out '%{http_code}' --max-time 2 http://127.0.0.1:8080/ || true)"
+            if [[ "$code" == "200" ]]; then
+              echo "Gatus loaded the N3mak config and served its dashboard."
+              exit 0
+            fi
+            sleep 2
+          done
+          docker logs n3mak-gatus-validation || true
+          echo "Gatus did not become ready with the supplied config."
+          exit 1
+
+      - name: Stop temporary Gatus container
+        if: always()
+        run: docker rm --force n3mak-gatus-validation || true

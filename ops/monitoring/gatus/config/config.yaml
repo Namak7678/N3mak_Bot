@@ -15,19 +15,18 @@ endpoints:
     interval: 1m
     conditions:
       - "[STATUS] == 200"
-      - "[BODY].status == ok"
-      - "[BODY].service == n3mak-bot"
+      - "[BODY] == n3mak bot ok"
       - "[RESPONSE_TIME] < 5000"
 
   - name: n3mak-bot-readiness
     group: production
-    url: "${N3MAK_BOT_BASE_URL}/ready"
+    url: "${N3MAK_BOT_BASE_URL}/status"
     interval: 1m
     conditions:
       - "[STATUS] == 200"
-      - "[BODY].status == ready"
-      - "[BODY].checks.database == ready"
-      - "[BODY].checks.redis != unavailable"
+      - "[BODY].ok == true"
+      - "[BODY].storage_ready == true"
+      - "[BODY].uptime_s > 0"
 
   - name: n3mak-gateway
     group: production

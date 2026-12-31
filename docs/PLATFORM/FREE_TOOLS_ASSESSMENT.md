@@ -4,91 +4,106 @@
 
 ## Verified changes in the branch
 
-- Gitleaks secret scanning integrated into the existing bot CI.
-- Trivy v0.77.0 integrated with verified official release SHA-256; scans bot, gateway-worker and monitoring configuration and blocks MEDIUM/HIGH/CRITICAL findings.
-- Gatus configuration and Docker Compose prepared; its configuration was boot-tested in an ephemeral CI container.
-- Production bot Dockerfile uses lockfile-based `npm ci`, Node.js 22 and a non-root runtime user.
-- Dependabot configured for weekly npm and GitHub Actions updates with a seven-day cooldown.
-- zizmor added for GitHub Actions and Dependabot static security analysis. First scan identified unpinned action references, broad workflow-level write permission and secrets outside a deployment environment. Those findings were addressed by SHA-pinning actions, removing the one-off write-enabled remediation workflow, adding a dedicated production environment to the deployment job, and adding Dependabot cooldown. The follow-up zizmor run passed.
-- Dependency remediation updated OpenTelemetry to 0.223.3, `uuid` to 11.1.1, `body-parser` to 1.20.9, `qs` to 6.16.3 and `protobufjs` to 7.6.6.
+- Gitleaks secret scanning integrated into existing CI.
+- Trivy v0.77.0 integrated with a verified release-archive SHA-256; medium/high/critical findings block the scan.
+- Gatus v5.38.0 monitoring configuration and local-only Docker Compose prepared; config boot-tested in an ephemeral CI container and image pinned by digest.
+- Production Dockerfile uses `npm ci`, a non-root `node` user and Node.js 22.
+- Dependabot configured for weekly npm and GitHub Actions update proposals with a seven-day cooldown.
+- Vulnerable dependencies remediated: OpenTelemetry 0.223.3, `uuid` 11.1.1, `body-parser` 1.20.9, `qs` 6.16.3 and `protobufjs` 7.6.6.
+- Lockfile regenerated with non-forced compatible updates.
 
-## Test evidence
+## Latest verified CI results
 
-Latest completed runs for the current branch:
+On branch head `96cc87b`:
 - Gitleaks: passed; no finding reported.
-- Bot tests: 43 passed, 0 failed.
-- Production npm audit at moderate threshold: 0 vulnerabilities.
-- Production Docker image build: passed.
-- Trivy scan: passed with no MEDIUM/HIGH/CRITICAL findings in bot, gateway-worker and ops/monitoring.
+- Bot tests: passed.
+- `npm audit --omit=dev --audit-level=moderate`: passed; zero vulnerabilities.
+- Production Docker image build: passed on Node.js 22 with a non-root runtime user.
+- Trivy v0.77.0: passed with no medium/high/critical vulnerability or misconfiguration findings in `bot`, `gateway-worker` and `ops/monitoring`.
 - Gateway test-and-bundle workflow: passed.
-- Gatus config validation: passed after correcting the production bot target.
-- zizmor GitHub Actions/Dependabot audit: passed after fixing its findings.
-- Existing production heartbeat: Render bot liveness, Render database readiness and Cloudflare gateway health all passed.
+- Gatus v5.38.0 container: loaded the supplied configuration and served its dashboard in ephemeral CI.
+- GitHub Actions/Dependabot security audit (zizmor): passed.
+- Public checkout reachability: product page and all three checkout URLs returned HTTP 200 without a purchase.
 
-## Production monitoring target
+## Actual production health
 
-The active Telegram bot runtime is the existing Render service at `https://n3mak-bot-n7dx.onrender.com`. Its real health contracts are:
-- `GET /health`: plain-text response `n3mak bot ok`.
-- `GET /status`: JSON readiness response requiring `ok=true`, `storage_ready=true` and positive `uptime_s`.
+The active N3mak Telegram bot is on the existing Render endpoint, not the stale Railway service:
+- Render bot `/health`: HTTP 200; response `n3mak bot ok`.
+- Render bot `/status`: HTTP 200; `ok=true`, `storage_ready=true`, `uptime_s=82163`, `self_pings=152` at the time of the verified run.
+- N3mak gateway `/health`: HTTP 200; `ok=true`, `service=n3mak-gateway`, demo enabled.
+- The corrected five-minute heartbeat independently checks all three endpoints and passed.
 
-The main-branch heartbeat passed on 2026-12-31 at 16:20 UTC. The corrected branch heartbeat also passed on 2026-12-31 at 20:49 UTC, including the Cloudflare gateway check. The initial branch draft mistakenly targeted a Railway hostname; that was corrected. The selected Railway workspace returned no services and is not the active bot runtime. Do not deploy or restore a second Railway bot.
-
-Gatus now checks the confirmed Render `/health` and `/status` routes plus the Cloudflare gateway `/health`. Gatus is validated as configuration only; it is not running as a new persistent service because no approved persistent Docker host is attached.
+Railway project `n3mak-api` still reports its bot/API/Redis/Postgres resources offline and its bot deployment failed. Those resources are not the active Render bot path and were not changed. The approved Render workspace visible through the connector currently lists no services, even though the public Render endpoint is healthy; service-level Render management access remains mismatched.
 
 ## Tool decisions
 
 | Tool | Purpose | Status |
 |---|---|---|
 | [Gitleaks](https://github.com/gitleaks/gitleaks) | Detect committed secrets | Integrated and passed |
-| [Trivy](https://github.com/aquasecurity/trivy) | Dependency and infrastructure scanning | Integrated; release digest verified; blocking gate enabled |
-| [Gatus](https://github.com/TwiN/gatus) | Continuous endpoint checks and status dashboard | Config and Compose added; config boot-test passed; persistent deployment deferred |
-| [Dependabot](https://github.com/dependabot) | Dependency update proposals | Weekly npm and GitHub Actions updates; seven-day cooldown |
-| [zizmor](https://github.com/zizmorcore/zizmor) | Static analysis of GitHub Actions and Dependabot configuration | Integrated; follow-up audit passed |
+| [Trivy](https://github.com/aquasecurity/trivy) | Dependency and infrastructure scanning | Integrated, digest-verified and blocking |
+| [Gatus](https://github.com/TwiN/gatus) | Continuous endpoint checks and status dashboard | Config validated; Compose prepared, not permanently deployed |
+| [Dependabot](https://github.com/dependabot) | Dependency update proposals | Weekly npm and GitHub Actions updates with cooldown |
 | [GlitchTip](https://github.com/GlitchTip/GlitchTip) | Self-hosted exception tracking | Deferred until a persistent zero-cost host is confirmed |
-| [Beszel](https://github.com/henrygd/beszel) | Host/container resource monitoring | Deferred; managed services do not expose host-level agent access |
+| [Beszel](https://github.com/henrygd/beszel) | Host/container resource monitoring | Deferred; managed platforms do not expose host-level agent access |
 | [changedetection.io](https://github.com/dgtlmoon/changedetection.io) | Website/feed change monitoring | Separate opportunity-intelligence workstream |
+
+## Gatus deployment notes
+
+- Compose: `ops/monitoring/docker-compose.yml`.
+- Config: `ops/monitoring/gatus/config/config.yaml`.
+- Checks Render bot liveness, Render bot storage readiness, and gateway health.
+- Dashboard binds only to `127.0.0.1:8080`; do not expose publicly without authentication and reverse-proxy controls.
+- SQLite data is stored in `ops/monitoring/gatus/data`.
+- No new account, domain, token, service or subscription is created.
+- Start only on a user-controlled persistent Docker host: `docker compose -f ops/monitoring/docker-compose.yml up -d`.
+
+## Trivy supply-chain controls
+
+- Official release: `v0.77.0`, published 2026-12-01 and marked immutable by GitHub.
+- Linux x86_64 archive SHA-256: `c9504e6ff8184b91e8e7266c84ad8538f76347f1e5488e07cb083855883cd9a6`.
+- The workflow downloads the official release archive and verifies the digest; it does not use the third-party Trivy GitHub Action.
+- The scan fails on medium, high or critical vulnerability/misconfiguration findings.
 
 ## Revenue funnel evidence and remaining gaps
 
-The existing gateway has Pioneer ($3), Starter ($9) and Pro ($49) Whop checkout plans.
+The existing gateway has Pioneer ($3), Starter ($9) and Pro ($49) Whop checkout plans, a public demo endpoint and a signed Whop webhook handler.
 
-Verified without a purchase:
-- Cloudflare gateway health: HTTP 200.
+Verified:
+- Gateway health: HTTP 200.
 - Whop product page: HTTP 200.
 - All three checkout URLs: HTTP 200.
-- Unsigned request to `/webhooks/whop`: HTTP 401, but the response body is `{"ok":false,"error":"WHOP_SECRET_MISSING"}`.
+- Unsigned webhook request: HTTP 401.
 
-**Confirmed blocker:** the live Worker does not have `WHOP_WEBHOOK_SECRET`. It therefore cannot validate Whop webhook signatures and cannot safely fulfil paid access. The revenue smoke workflow correctly fails on this condition rather than marking checkout reachability as a successful sale.
-
-PR #61 contains the payment-ledger correction: it handles current `variant_id` payloads, verifies paid payment status, deduplicates payment IDs, records gross/net amounts by currency and exposes authenticated finance reporting. Its checks passed, but it remains unmerged and undeployed.
+**Confirmed revenue blocker:** the live Worker responds to an unsigned `/webhooks/whop` request with `WHOP_SECRET_MISSING`. The production Worker secret `WHOP_WEBHOOK_SECRET` is absent. Therefore signed payment events cannot currently be verified and automatic key fulfillment cannot complete.
 
 Still unverified:
-- Correct Whop webhook endpoint and event subscriptions in Whop.
-- The correct signing secret installed in the existing Cloudflare Worker.
-- Signed payment event → D1 deduplication → key fulfilment → Telegram delivery.
-- A real paying customer or reconciled revenue.
+- Whop dashboard webhook URL and event subscriptions.
+- Signed payment event → D1 membership deduplication → key minting → Telegram delivery.
+- A real paid customer or reconciled revenue.
 
-No real payment was made, and no customer outreach was sent.
+The code accepts `payment.succeeded`, `membership.activated` and `membership.went_valid`. No real payment was made.
 
-## Credential caution
+## Credential exposure warning
 
-A token-shaped string appeared in metadata for the inactive Railway workspace. The actual Render bot token value was not read or copied. Because the Railway workspace contains no services, do not rotate or reconfigure a production token based only on that unrelated metadata. Verify the existing Render bot's credential state through its authorized settings; rotate the existing token only if the actual secret was exposed. Do not create a second Telegram bot.
+Railway service metadata exposed one environment-variable **name** matching the format of a Telegram bot token. The actual `TELEGRAM_BOT_TOKEN` value was not read or copied. Treat the token as exposed: rotate it through BotFather, then update the existing Render bot secret and any remaining Railway copy. Do not publish the token or malformed variable name. This is not a reason to create a second bot.
 
-## Sales prospecting
+## Sales pipeline
 
-Apollo's free plan rejected its people-search endpoint. No paid credits were spent and no contacts were enriched. Publicly listed German property-management prospects were identified separately from public company websites; they are unqualified leads until their needs are confirmed. No outreach was sent.
+HubSpot account `N3mak Space X` contains 105 contacts and zero deals. An AI-focused contact search returned 10 records, including three CEO-level contacts. No deals, tasks, sequences or outreach were created. Apollo's free plan rejects its AI prospecting and people-search endpoints, so no credits were spent and no contacts were enriched.
+
+Public research indicates that Pond builds AI-agent infrastructure and Pango provides AI agents for e-commerce operations; both are plausible but unqualified prospects for an API gateway. This is a lead hypothesis, not a confirmed buyer. [Pond](https://joinpond.ai/) and [Pango](https://pango.ai/).
 
 ## Next actions
 
-1. In Whop Developer → Webhooks, confirm the existing endpoint `https://n3mak-gateway.n3mak.workers.dev/webhooks/whop` and required payment events.
-2. Copy the signing secret directly from Whop into the existing Cloudflare Worker secret named `WHOP_WEBHOOK_SECRET`. Do not paste the secret into chat. Do not deploy production changes until the owner approves the deployment window.
-3. After the secret is installed, rerun the zero-charge smoke workflow and use Whop test mode if available; otherwise validate the first real buyer only with explicit owner approval.
-4. Review PR #61 and PR #62 separately. Do not merge either if it would trigger an unapproved production deployment.
-5. Begin customer discovery with the public property-management prospect shortlist; obtain consent before sending marketing email.
+1. Rotate the exposed Telegram token and update the existing Render bot secret.
+2. Connect the Cloudflare account that owns `n3mak-gateway`, set `WHOP_WEBHOOK_SECRET` from the Whop dashboard, and verify webhook URL/event subscriptions.
+3. Run a signed non-charge test event if Whop offers test mode; otherwise verify with the first buyer only after owner approval.
+4. Qualify the two candidate AI businesses, then create CRM deals/tasks only after approval.
+5. Keep PR #62 in draft until the owner authorizes merging. Merging may trigger the existing production deployment workflow; no production deployment was run.
 
 ## Cost and deployment guardrails
 
-- Zero paid services, paid API plans or credit-card trials.
+- Zero paid services, paid API plans, or credit-card trials.
 - No production deploy from this branch.
-- No new bot, token or duplicate monitoring stack.
+- No new bot, token, or duplicate monitoring stack.
 - Never expose health payloads containing internal IDs or secrets.

@@ -21,6 +21,7 @@ jobs:
     timeout-minutes: 5
     steps:
       - name: Check Railway bot liveness
+        id: bot_live
         shell: bash
         run: |
           set -euo pipefail
@@ -30,6 +31,7 @@ jobs:
         continue-on-error: true
 
       - name: Check Railway bot readiness and database/cache
+        id: bot_ready
         if: always()
         shell: bash
         run: |
@@ -40,6 +42,7 @@ jobs:
         continue-on-error: true
 
       - name: Check N3mak gateway liveness
+        id: gateway_live
         if: always()
         shell: bash
         run: |
@@ -49,10 +52,17 @@ jobs:
           jq -e '.ok == true and .service == "n3mak-gateway"' <<< "$response"
         continue-on-error: true
 
-      - name: Fail if any production endpoint is unhealthy
+      - name: Enforce all production endpoint checks
         if: always()
+        env:
+          BOT_LIVE: ${{ steps.bot_live.outcome }}
+          BOT_READY: ${{ steps.bot_ready.outcome }}
+          GATEWAY_LIVE: ${{ steps.gateway_live.outcome }}
         shell: bash
         run: |
           set -euo pipefail
-          echo "Review the three preceding endpoint checks. Each check records its own failure without skipping the others."
-          # The workflow summary and individual step conclusions are the source of truth.
+          printf 'bot_liveness=%s\nbot_readiness=%s\ngateway_liveness=%s\n' "$BOT_LIVE" "$BOT_READY" "$GATEWAY_LIVE"
+          if [[ "$BOT_LIVE" != "success" || "$BOT_READY" != "success" || "$GATEWAY_LIVE" != "success" ]]; then
+            echo "One or more production services are unhealthy or unreachable."
+            exit 1
+          fi

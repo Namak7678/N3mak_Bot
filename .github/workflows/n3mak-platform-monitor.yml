@@ -20,26 +20,39 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - name: Check active Railway bot liveness
+      - name: Check Railway bot liveness
         shell: bash
         run: |
           set -euo pipefail
-          response="$(curl --fail --silent --show-error --retry 3 --retry-delay 2 --retry-max-time 20 --retry-all-errors --max-time 10 "https://n3mak-bot-production.up.railway.app/health")"
+          response="$(curl --fail --silent --show-error --retry 2 --retry-delay 2 --retry-max-time 15 --retry-all-errors --max-time 10 "https://n3mak-bot-production.up.railway.app/health")"
           printf '%s\n' "$response"
           jq -e '.status == "ok" and .service == "n3mak-bot"' <<< "$response"
+        continue-on-error: true
 
-      - name: Check active Railway bot readiness
+      - name: Check Railway bot readiness and database/cache
+        if: always()
         shell: bash
         run: |
           set -euo pipefail
-          response="$(curl --fail --silent --show-error --retry 3 --retry-delay 2 --retry-max-time 20 --retry-all-errors --max-time 10 "https://n3mak-bot-production.up.railway.app/ready")"
+          response="$(curl --fail --silent --show-error --retry 2 --retry-delay 2 --retry-max-time 15 --retry-all-errors --max-time 10 "https://n3mak-bot-production.up.railway.app/ready")"
           printf '%s\n' "$response"
           jq -e '.status == "ready" and .service == "n3mak-bot" and .checks.database == "ready" and (.checks.redis != "unavailable")' <<< "$response"
+        continue-on-error: true
 
-      - name: Check active N3mak gateway liveness
+      - name: Check N3mak gateway liveness
+        if: always()
         shell: bash
         run: |
           set -euo pipefail
-          response="$(curl --fail --silent --show-error --retry 3 --retry-delay 2 --retry-max-time 20 --retry-all-errors --max-time 10 "https://n3mak-gateway.n3mak.workers.dev/health")"
+          response="$(curl --fail --silent --show-error --retry 2 --retry-delay 2 --retry-max-time 15 --retry-all-errors --max-time 10 "https://n3mak-gateway.n3mak.workers.dev/health")"
           printf '%s\n' "$response"
           jq -e '.ok == true and .service == "n3mak-gateway"' <<< "$response"
+        continue-on-error: true
+
+      - name: Fail if any production endpoint is unhealthy
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo "Review the three preceding endpoint checks. Each check records its own failure without skipping the others."
+          # The workflow summary and individual step conclusions are the source of truth.

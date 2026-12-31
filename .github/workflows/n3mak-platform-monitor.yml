@@ -2,6 +2,8 @@ name: N3mak Production Heartbeat
 
 on:
   push:
+    branches:
+      - feat/free-for-dev-ops-hardening
     paths:
       - ".github/workflows/n3mak-platform-monitor.yml"
   schedule:
@@ -20,25 +22,25 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - name: Check Railway bot liveness
+      - name: Check existing Render Telegram bot liveness
         id: bot_live
         shell: bash
         run: |
           set -euo pipefail
-          response="$(curl --fail --silent --show-error --retry 2 --retry-delay 2 --retry-max-time 15 --retry-all-errors --max-time 10 "https://n3mak-bot-production.up.railway.app/health")"
+          response="$(curl --fail --silent --show-error --retry 2 --retry-delay 2 --retry-max-time 15 --retry-all-errors --max-time 10 "https://n3mak-bot-n7dx.onrender.com/health")"
           printf '%s\n' "$response"
-          jq -e '.status == "ok" and .service == "n3mak-bot"' <<< "$response"
+          test "$response" = "n3mak bot ok"
         continue-on-error: true
 
-      - name: Check Railway bot readiness and database/cache
+      - name: Check existing Render bot database readiness
         id: bot_ready
         if: always()
         shell: bash
         run: |
           set -euo pipefail
-          response="$(curl --fail --silent --show-error --retry 2 --retry-delay 2 --retry-max-time 15 --retry-all-errors --max-time 10 "https://n3mak-bot-production.up.railway.app/ready")"
+          response="$(curl --fail --silent --show-error --retry 2 --retry-delay 2 --retry-max-time 15 --retry-all-errors --max-time 10 "https://n3mak-bot-n7dx.onrender.com/status")"
           printf '%s\n' "$response"
-          jq -e '.status == "ready" and .service == "n3mak-bot" and .checks.database == "ready" and (.checks.redis != "unavailable")' <<< "$response"
+          jq -e '.ok == true and .storage_ready == true and .uptime_s > 0' <<< "$response"
         continue-on-error: true
 
       - name: Check N3mak gateway liveness

@@ -118,7 +118,7 @@ async function getWhopPaymentSummary(env) {
   return summarizePaymentRows(result && result.results || []);
 }
 
-module.exports = {
+export {
   normalizeAmount,
   amountToMinorUnits,
   minorUnitsToAmount,

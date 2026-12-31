@@ -8,6 +8,11 @@ on:
       - ".github/workflows/n3mak-revenue-smoke.yml"
       - "gateway-worker/src/worker.js"
       - "README.md"
+  pull_request:
+    paths:
+      - ".github/workflows/n3mak-revenue-smoke.yml"
+      - "gateway-worker/**"
+      - "README.md"
   workflow_dispatch:
   schedule:
     - cron: "31 7 * * 1"
@@ -24,6 +29,16 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
+      - name: Verify the active Render bot and storage readiness
+        shell: bash
+        run: |
+          set -euo pipefail
+          health="$(curl --fail --silent --show-error --max-time 15 https://n3mak-bot-n7dx.onrender.com/health)"
+          test "$health" = "n3mak bot ok"
+          status="$(curl --fail --silent --show-error --max-time 15 https://n3mak-bot-n7dx.onrender.com/status)"
+          printf '%s\n' "$status"
+          jq -e '.ok == true and .storage_ready == true and .uptime_s > 0' <<< "$status"
+
       - name: Verify the public N3mak gateway health
         shell: bash
         run: |

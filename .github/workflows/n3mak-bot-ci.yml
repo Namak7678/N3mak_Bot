@@ -5,11 +5,13 @@ on:
     branches: [main]
     paths:
       - "bot/**"
+      - "docs/PLATFORM/FREE_TOOLS_ASSESSMENT.md"
       - ".github/workflows/n3mak-bot-ci.yml"
   pull_request:
     branches: [main]
     paths:
       - "bot/**"
+      - "docs/PLATFORM/FREE_TOOLS_ASSESSMENT.md"
       - ".github/workflows/n3mak-bot-ci.yml"
   workflow_dispatch:
 
@@ -23,21 +25,30 @@ concurrency:
 jobs:
   test:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 12
     defaults:
       run:
         working-directory: bot
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Scan repository for exposed secrets
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITLEAKS_ENABLE_COMMENTS: false
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
           node-version: "20"
           cache: npm
-          cache-dependency-path: bot/package.json
-      - name: Install dependencies
-        run: npm install --no-audit --no-fund
+          cache-dependency-path: bot/package-lock.json
+      - name: Install locked dependencies
+        run: npm ci --no-audit --no-fund
+      - name: Audit production dependencies
+        run: npm audit --omit=dev --audit-level=high
       - name: Run test suite
         run: npm test
       - name: Validate JavaScript syntax

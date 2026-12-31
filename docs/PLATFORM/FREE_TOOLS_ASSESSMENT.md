@@ -1,6 +1,6 @@
 # N3mak — Free tooling assessment and integration register
 
-**Status:** assessment recorded; security scanning and dependency auditing integrated into the existing CI workflow on an isolated branch. No production service was deployed and no paid plan was enabled.
+**Status:** assessment recorded; security scanning, dependency auditing and dependency-update policy prepared on an isolated branch. No production service was deployed and no paid plan was enabled.
 
 ## Source catalogue
 
@@ -15,34 +15,48 @@ The repository already has:
 - `.github/workflows/n3mak-platform-monitor.yml`: scheduled five-minute checks against the existing Render bot `/health` and `/status` endpoints.
 - `bot/api/health.js`, `bot/api/ready.js` and associated tests.
 
-The repository therefore already has a basic heartbeat. The immediate gap was that CI did not scan Git history for accidentally committed secrets or audit production npm dependencies. These checks are now added to the existing CI workflow rather than creating a parallel workflow.
+The repository therefore already has a basic heartbeat. The immediate gaps were secret scanning, dependency vulnerability checks and a routine for safe dependency updates. These are being added to the existing CI and Dependabot rather than duplicating monitoring products.
 
 ## Candidate tools
 
 | Tool | Purpose | Fit for N3mak | Decision |
 |---|---|---|---|
-| [Gitleaks](https://github.com/gitleaks/gitleaks) | Detect credentials accidentally committed to Git | High; protects bot tokens, API keys and payment secrets | Integrated into the existing GitHub Actions CI workflow |
+| [Gitleaks](https://github.com/gitleaks/gitleaks) | Detect credentials accidentally committed to Git | High; protects bot tokens, API keys and payment secrets | Gitleaks scan passed on the first GitHub Actions run |
 | [Trivy](https://github.com/aquasecurity/trivy) | Scan dependencies, filesystems, containers and IaC | High after Docker/container build paths are standardized | Next phase; avoid duplicate scans until scope is defined |
 | [Gatus](https://github.com/TwiN/gatus) | Configurable endpoint checks and status page | High for bot, gateway, webhook and business endpoints | Pilot only after endpoint URLs and expected responses are verified |
 | [GlitchTip](https://github.com/GlitchTip/GlitchTip) | Self-hosted exception/error tracking with Sentry SDK compatibility | Medium; requires a persistent app/database deployment | Defer until a no-cost persistent host is confirmed |
 | [Beszel](https://github.com/henrygd/beszel) | Lightweight host/container metrics | Medium; useful for a VPS/Docker host, not a managed Render service it cannot access | Do not deploy on the current managed runtime |
 | [changedetection.io](https://github.com/dgtlmoon/changedetection.io) | Monitor changes on public pages and feeds | Medium; useful for opportunity and competitor intelligence | Separate product workflow, not a core reliability fix |
-| [Renovate](https://github.com/renovatebot/renovate) | Automated dependency update PRs | High, but overlaps with GitHub Dependabot | Compare existing repo settings before enabling |
+| [Renovate](https://github.com/renovatebot/renovate) | Automated dependency update PRs | High, but overlaps with GitHub Dependabot | Prefer built-in Dependabot to avoid another service |
 
 ## Current branch changes
 
 - `.github/workflows/n3mak-bot-ci.yml`: Gitleaks secret scan, production npm audit, lockfile-based `npm ci`, unit tests and JavaScript syntax validation.
+- `.github/dependabot.yml`: weekly npm and GitHub Actions dependency update proposals.
 - `bot/package-lock.json` remains the dependency source of truth; CI no longer uses a floating `npm install`.
-- Secret scanning and dependency auditing run before the test suite. Findings must be reviewed and remediated; the workflow does not print, rotate or change credentials.
 - No production deployment is part of this CI workflow.
+
+## Verified security findings
+
+The first GitHub Actions run produced:
+- Gitleaks: **passed**; no secret finding was reported by that run.
+- Dependency installation: **passed** using the committed lockfile.
+- Production dependency audit: **failed** with **28 reported vulnerabilities (24 moderate, 4 high)**.
+- Confirmed advisories in the report include:
+  - `body-parser <1.20.9`, high severity, GHSA-27r3-jxmh-p828 (request-body denial of service).
+  - `@opentelemetry/core <2.8.0`, moderate severity, GHSA-8988-4f7v-96qf (unbounded memory allocation in W3C Baggage propagation).
+  - `uuid <11.1.1`, moderate severity, GHSA-w5hq-g745-h8pq.
+  - `qs 6.7.0–6.16.0`, moderate severity, GHSA-6pq8-jhm2-2vcw.
+- npm reports that a blanket `npm audit fix --force` would introduce breaking upgrades to the OpenTelemetry SDK and node-cron. Do not apply that blindly. Resolve through controlled compatible dependency updates and rerun the complete test suite.
 
 ## Next implementation order
 
-1. Review the CI run for Gitleaks findings and production dependency advisories.
-2. Expand the existing heartbeat checks to include the active gateway and other verified endpoints; keep a single monitoring path rather than duplicate uptime tools.
-3. Pilot Gatus only if the existing scheduled GitHub monitor cannot cover required assertions or alerting.
-4. Add Trivy when container and infrastructure build artifacts are stable.
-5. Consider GlitchTip only after confirming persistent storage and zero-cost hosting.
+1. Use Dependabot proposals to update vulnerable direct/transitive packages without forcing breaking upgrades.
+2. Run `npm audit --omit=dev --audit-level=high` and the complete bot test suite again; keep the security gate failing until high-severity findings are resolved.
+3. Expand the existing heartbeat checks to include the active gateway and other verified endpoints; keep a single monitoring path rather than duplicate uptime tools.
+4. Pilot Gatus only if the existing scheduled GitHub monitor cannot cover required assertions or alerting.
+5. Add Trivy when container and infrastructure build artifacts are stable.
+6. Consider GlitchTip only after confirming persistent storage and zero-cost hosting.
 
 ## Safety and cost rules
 

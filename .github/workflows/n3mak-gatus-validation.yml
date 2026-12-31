@@ -37,7 +37,7 @@ jobs:
             --name n3mak-gatus-validation \
             --publish 127.0.0.1:8080:8080 \
             --env GATUS_CONFIG_PATH=/config/config.yaml \
-            --env N3MAK_BOT_BASE_URL=https://n3mak-bot-production.up.railway.app \
+            --env N3MAK_BOT_BASE_URL=https://n3mak-bot-n7dx.onrender.com \
             --env N3MAK_GATEWAY_BASE_URL=https://n3mak-gateway.n3mak.workers.dev \
             --volume "$GITHUB_WORKSPACE/ops/monitoring/gatus/config:/config:ro" \
             --volume "$RUNNER_TEMP/n3mak-gatus-data:/data" \

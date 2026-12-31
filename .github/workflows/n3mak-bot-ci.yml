@@ -5,11 +5,15 @@ on:
     branches: [main]
     paths:
       - "bot/**"
+      - "docs/PLATFORM/FREE_TOOLS_ASSESSMENT.md"
+      - ".github/dependabot.yml"
       - ".github/workflows/n3mak-bot-ci.yml"
   pull_request:
     branches: [main]
     paths:
       - "bot/**"
+      - "docs/PLATFORM/FREE_TOOLS_ASSESSMENT.md"
+      - ".github/dependabot.yml"
       - ".github/workflows/n3mak-bot-ci.yml"
   workflow_dispatch:
 
@@ -23,23 +27,41 @@ concurrency:
 jobs:
   test:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     defaults:
       run:
         working-directory: bot
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
-          node-version: "20"
+          fetch-depth: 0
+      - name: Scan repository for exposed secrets
+        uses: gitleaks/gitleaks-action@ff98106e4c7b2bc287b24eaf42907196329070c7 # v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITLEAKS_ENABLE_COMMENTS: false
+      - name: Setup Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: "22"
           cache: npm
-          cache-dependency-path: bot/package.json
-      - name: Install dependencies
-        run: npm install --no-audit --no-fund
+          cache-dependency-path: bot/package-lock.json
+      - name: Install locked dependencies
+        run: npm ci --no-audit --no-fund
+      - name: Audit production dependencies
+        id: dependency_audit
+        continue-on-error: true
+        run: npm audit --omit=dev --audit-level=moderate
       - name: Run test suite
         run: npm test
       - name: Validate JavaScript syntax
         run: |
           find src -type f -name "*.js" -print0 | xargs -0 -r -n1 node --check
+      - name: Build production Docker image
+        run: docker build --pull --tag n3mak-bot-ci:${GITHUB_SHA} .
+      - name: Enforce dependency audit result
+        if: steps.dependency_audit.outcome == 'failure'
+        run: |
+          echo "Moderate-or-higher production dependency advisories remain. See the npm audit step above."
+          exit 1

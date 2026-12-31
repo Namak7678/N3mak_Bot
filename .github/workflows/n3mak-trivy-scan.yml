@@ -1,0 +1,64 @@
+name: N3mak Trivy Security Scan
+
+on:
+  push:
+    branches:
+      - feat/free-for-dev-ops-hardening
+    paths:
+      - "bot/**"
+      - "gateway-worker/**"
+      - "web/**"
+      - ".github/workflows/n3mak-trivy-scan.yml"
+  pull_request:
+    paths:
+      - "bot/**"
+      - "gateway-worker/**"
+      - "web/**"
+      - ".github/workflows/n3mak-trivy-scan.yml"
+  schedule:
+    - cron: "17 6 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: n3mak-trivy-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  filesystem-scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Download verified Trivy release
+        shell: bash
+        run: |
+          set -euo pipefail
+          version="0.77.0"
+          expected="c9504e6ff8184b91e8e7266c84ad8538f76347f1e5488e07cb083855883cd9a6"
+          archive="trivy_${version}_Linux-64bit.tar.gz"
+          url="https://github.com/aquasecurity/trivy/releases/download/v${version}/${archive}"
+          curl --fail --location --silent --show-error "$url" --output "$archive"
+          echo "${expected}  ${archive}" | sha256sum --check -
+          tar -xzf "$archive" trivy
+          ./trivy --version
+
+      - name: Scan application dependencies and infrastructure configuration
+        shell: bash
+        run: |
+          set -euo pipefail
+          for target in bot gateway-worker ops/monitoring; do
+            echo "Scanning $target"
+            ./trivy fs \
+              --scanners vuln,misconfig \
+              --severity MEDIUM,HIGH,CRITICAL \
+              --ignore-unfixed \
+              --exit-code 1 \
+              --format table \
+              --skip-dirs .git \
+              "$target"
+          done

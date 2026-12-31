@@ -1,0 +1,39 @@
+storage:
+  type: sqlite
+  path: /data/gatus.db
+
+web:
+  port: 8080
+
+ui:
+  title: "N3mak Service Health"
+
+endpoints:
+  - name: n3mak-bot-liveness
+    group: production
+    url: "${N3MAK_BOT_BASE_URL}/health"
+    interval: 1m
+    conditions:
+      - "[STATUS] == 200"
+      - "[BODY] == n3mak bot ok"
+      - "[RESPONSE_TIME] < 5000"
+
+  - name: n3mak-bot-readiness
+    group: production
+    url: "${N3MAK_BOT_BASE_URL}/status"
+    interval: 1m
+    conditions:
+      - "[STATUS] == 200"
+      - "[BODY].ok == true"
+      - "[BODY].storage_ready == true"
+      - "[BODY].uptime_s > 0"
+
+  - name: n3mak-gateway
+    group: production
+    url: "${N3MAK_GATEWAY_BASE_URL}/health"
+    interval: 1m
+    conditions:
+      - "[STATUS] == 200"
+      - "[BODY].ok == true"
+      - "[BODY].service == n3mak-gateway"
+      - "[RESPONSE_TIME] < 5000"

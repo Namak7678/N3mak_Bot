@@ -19,6 +19,9 @@ concurrency:
 jobs:
   deploy:
     runs-on: ubuntu-latest
+    environment:
+      name: production
+      url: https://n3mak-gateway.n3mak.workers.dev
     env:
       HAS_RESEARCH_SECRETS: ${{ secrets.PARALLEL_API_KEY != '' && secrets.N3MAK_RESEARCH_TOKEN != '' }}
     defaults:
@@ -26,10 +29,10 @@ jobs:
         working-directory: gateway-worker
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
       - name: Set up Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: "22"
 

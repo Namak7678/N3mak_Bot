@@ -1,0 +1,14 @@
+services:
+  gatus:
+    image: twinproduction/gatus:v5.38.0@sha256:085ed63da963728965d00a3c78aa6167e3bf135218485b893201758e079e8415
+    container_name: n3mak-gatus
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8080:8080"
+    environment:
+      GATUS_CONFIG_PATH: /config/config.yaml
+      N3MAK_BOT_BASE_URL: ${N3MAK_BOT_BASE_URL:-https://n3mak-bot-n7dx.onrender.com}
+      N3MAK_GATEWAY_BASE_URL: ${N3MAK_GATEWAY_BASE_URL:-https://n3mak-gateway.n3mak.workers.dev}
+    volumes:
+      - ./gatus/config:/config:ro
+      - ./gatus/data:/data

@@ -75,13 +75,14 @@ Verified from GitHub Actions:
 - All three checkout URLs: HTTP 200.
 - Unsigned webhook request: HTTP 401, as expected.
 
-Not verified:
+Confirmed blocker from the live Worker: an unsigned request to `/webhooks/whop` returns HTTP 401 with `WHOP_SECRET_MISSING`. The production Worker secret `WHOP_WEBHOOK_SECRET` is therefore absent. This prevents every Whop payment event from being verified and blocks automatic key fulfillment.
+
+Still not verified:
 - Whop dashboard webhook URL and event subscriptions.
-- Presence of the production Worker secret `WHOP_WEBHOOK_SECRET`.
 - Signed payment event → D1 membership deduplication → key minting → Telegram delivery.
 - A real paid customer or reconciled revenue.
 
-The code accepts `payment.succeeded`, `membership.activated` and `membership.went_valid`. The current public health and checkout checks do not prove that the fulfillment chain is configured. No real payment was made.
+The code accepts `payment.succeeded`, `membership.activated` and `membership.went_valid`. The current public health and checkout checks do not prove that the fulfillment chain is configured. The missing Worker secret is a confirmed blocker, not an assumption. No real payment was made.
 
 ## Credential exposure warning
 
@@ -96,7 +97,7 @@ Apollo's free plan rejects the AI prospecting and people-search API endpoints. T
 1. Confirm the new Node.js 22 and blocking Trivy runs pass.
 2. Rotate the exposed Telegram token and update the existing secret through the authorized account.
 3. Restore the Railway bot/API/database services in a controlled environment, then request explicit approval before any production deployment.
-4. Verify Whop's webhook settings and Worker secrets through access to the Cloudflare account that owns `n3mak-gateway` and the Whop dashboard.
+4. Connect the Cloudflare account that owns `n3mak-gateway`, set `WHOP_WEBHOOK_SECRET` from Whop Developer → Webhooks, then verify Whop's webhook URL and event subscriptions.
 5. Run a signed, non-charge test event if Whop provides a test mode; otherwise verify with the first real buyer only after the owner approves the test.
 
 ## Cost and deployment guardrails

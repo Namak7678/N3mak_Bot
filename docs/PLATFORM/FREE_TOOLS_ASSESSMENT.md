@@ -34,6 +34,7 @@ The repository therefore already has a basic heartbeat. The immediate gaps were 
 - `.github/workflows/n3mak-bot-ci.yml`: Gitleaks secret scan, production npm audit, lockfile-based `npm ci`, unit tests and JavaScript syntax validation.
 - `.github/dependabot.yml`: weekly npm and GitHub Actions dependency update proposals.
 - `bot/package-lock.json` remains the dependency source of truth; CI no longer uses a floating `npm install`.
+- CI now runs unit tests and syntax checks even when the dependency audit fails, then returns a failed overall result if high-severity advisories remain.
 - No production deployment is part of this CI workflow.
 
 ## Verified security findings

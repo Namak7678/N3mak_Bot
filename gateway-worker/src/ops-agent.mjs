@@ -14,9 +14,8 @@ export class N3makOpsAgent extends WorkflowEntrypoint {
       async () => checkHealthTarget({ name: 'gateway', url: baseUrl + '/health' }),
     );
 
-    // Ping the existing Render bot before D1 state checks. This request wakes
-    // a sleeping free-tier service; it does not restart or modify the bot.
-    const railwayBot = await step.do(
+    // Read the active Render bot health endpoint before D1 state checks.
+    const renderBot = await step.do(
       'check-render-bot-health',
       { retries: { limit: 2, delay: '10 seconds', backoff: 'exponential' } },
       async () => checkHealthTarget({
@@ -34,7 +33,7 @@ export class N3makOpsAgent extends WorkflowEntrypoint {
       }
     });
 
-    const checks = [gateway, railwayBot, database];
+    const checks = [gateway, renderBot, database];
     const status = checks.every((check) => check.status === 'healthy') ? 'healthy' : 'unhealthy';
     const checkedAt = new Date().toISOString();
     const details = {

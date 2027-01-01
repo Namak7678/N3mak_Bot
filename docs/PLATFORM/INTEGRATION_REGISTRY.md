@@ -1,10 +1,23 @@
 # N3mak Integration Registry
 
-Last audited: 2026-12-06  
+Last audited: 2027-01-01  
 Owner: N3mak  
 Canonical repository: Namak7678/N3mak_Bot
 
 This is the single inventory for integrations used by the existing N3mak system. A connector being available in ChatGPT, a repository containing code, or a service existing in a provider account does not mean the integration is operational.
+
+## Current control snapshot — 2027-01-01
+
+- **Revenue ledger (Neon project n3mak-bot / main):** branch is ready. Current read-only counts show 0 orders, 0 invoices, 0 deposits and 0 paid transactions; recorded revenue is therefore zero. There is 1 user. The outbox contains 50 queued messages about published exposure notices; these are not verified prospects or sales and must not be sent without approval.
+- **Ciarem customer channel:** AI readiness verdict is ready; one Webchat channel is active. Last 7 days: 0 conversations, 0 new leads and 0 messages. The sole human admin has availability marked inactive; no calendar is connected. Four targeted Webchat tests now return corrected fixed replies for discounts, meeting availability, combined service/discount questions and combined service/meeting questions. The full 41-scenario evaluation is still running; do not claim the suite passed until its result is retrieved.
+- **Ciarem knowledge:** canonical n3mak.nastu.net source is ERROR/fetch_failed. The existing Netlify fallback source main--n3mak.netlify.app is READY with 14 fragments and 1 of 10 pages failed. Keep the failed source and fallback; do not delete either without owner approval.
+- **DNS:** n3mak.nastu.net currently has no A/AAAA/CNAME records and no TLS endpoint; bot.n3mak.nastu.net does not exist. The fallback main--n3mak.netlify.app has working DNS and a valid TLS certificate through 2027-03-19.
+- **Render:** the previously approved workspace My Workspace currently lists no services. The service is associated with a separate workspace named N3mak web; that workspace was not inspected because it has not been approved for access in this audit.
+- **Legacy Railway project n3mak-api:** production still has a failed legacy bot deployment (build failure from 2026-11-26) and two staged changes. No staged changes were applied and no redeploy/restart was attempted.
+- **Shopify:** store e1jrdz-pc is currently restricted by a billing/plan issue; no store changes or paid action were attempted.
+- **AgentMail:** connected organization currently has zero inboxes; exact lookup for Sales@n3mak found no match. No replacement inbox was created.
+- **Whop:** last recorded revenue smoke test returned WHOP_SECRET_MISSING on the live webhook. The connected Cloudflare account currently exposes zero Worker scripts, so the owning account must be reconnected before the existing Worker secret or deployment can be inspected. No production deployment or D1 migration was run.
+- **Vercel / GitHub:** n3mak-bot production deployment is READY and n3mak-buy homepage returned HTTP 200. PRs #55, #61, #62 and #63 remain open and unmerged; PR #63's Vercel check is blocked by the free daily deployment cap. No PR was merged or deployed.
 
 ## Status definitions
 - **implemented-unverified** — code/configuration exists; live production behavior has not been verified.

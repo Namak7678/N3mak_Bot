@@ -20,11 +20,11 @@ This is the single inventory for integrations used by the existing N3mak system.
 |---|---|---|---|
 | Existing Telegram bot | implemented-unverified | bot/ and bot/src/; preserve existing bot identity | Test webhook, command response and owner alert without changing token |
 | Telegram Radar24 channel | connected-unverified | https://t.me/n3makradar24 | Test authorized publish path and confirm bilingual post |
-| N3mak Gateway | implemented-unverified | gateway-worker/; Worker n3mak-gateway | Deploy after secrets are configured; test /health, authenticated models and admin status |
+| N3mak Gateway | blocked-from-current-Cloudflare-connection | Intended Worker name n3mak-gateway; gateway-worker/ and wrangler.toml | Current Cloudflare connection lists one accessible account with zero Worker scripts; reconnect/authorize the Cloudflare account that owns N3mak before inspecting secrets, bindings, health or deployment. Do not create a replacement Worker |
 | D1 database | implemented-unverified | Existing n3mak-gateway D1 binding in wrangler.toml | Apply migration 0002_ops_agent_state.sql; run read/write health check |
-| Ops Workflow | blocked | gateway-worker/src/ops-agent.mjs and OPS_AGENT.md; 15-minute schedule configured in code | Production deploy blocked by missing GitHub Actions secrets listed below |
-| Vercel app/API | connected-unverified | Existing n3mak-bot project and bot/vercel.json | Verify latest deployment, domain, health endpoint and database binding |
-| Whop payments | implemented-unverified | bot/src/whop.js, bot/src/fulfillment/, gateway webhook route | Configure webhook secret in provider and Worker; test signed event flow before accepting payments |
+| Ops Workflow | blocked | gateway-worker/src/ops-agent.mjs, OPS_AGENT.md and wrangler.toml; configured schedule is every 5 minutes (*/5 * * * *) and checks Gateway + Railway bot + D1 | Production schedule and D1 state are not verified; current connected Cloudflare account exposes zero Worker scripts, so n3mak-gateway cannot be inspected from this connection; prior audit recorded missing GitHub Actions secrets below |
+| Vercel app/API | connected-unverified | Existing canonical n3mak-bot project (production deployment READY); n3mak-buy production homepage returned HTTP 200 on 2027-01-01 | Verify application routes and API/payment paths. Vercel account also contains multiple similarly named N3mak projects linked to the same repository; inventory and consolidate only after dependency/traffic review, without deleting anything yet |
+| Whop payments | implemented-unverified | marketing/product-facts.md and gateway-worker/src/worker.js; Pioneer checkout link is present on the live storefront | Current Whop seller analytics and webhook configuration are not accessible through the connected tools; verify WHOP_WEBHOOK_SECRET, subscribed events, D1 fulfillment, buyer delivery and owner alert before claiming a sale |
 | GitHub Actions | connected-unverified | Workflows in .github/workflows/ | Re-run deployment after required secrets exist |
 
 ## Research, data and security
@@ -63,6 +63,9 @@ This is the single inventory for integrations used by the existing N3mak system.
 | Integration | Current status | Evidence / location | Next verification or blocker |
 |---|---|---|---|
 | Agent Community / N3mak identity | issued-unverified | Public DMV pre-registration: https://dmv.agentcommunity.org/c/UNIT-EA6-484Y/n3mak ; identity: n3mak.agent ; certificate: UNIT-EA6-484Y ; operator: N3mak ; contact email supplied: N3mak.team@proton.me | Confirm the email confirmation arrived; retain the public certificate link. Treat this as a community identity only: it does not confer DNS/domain ownership, authenticate SARA/Hermes, or prove any runtime integration. Do not create a new bot or expose credentials. |
+
+| AgentMail sales inbox | blocked | AgentMail account currently returns zero inboxes; exact lookup for Sales@n3mak returned no match | Do not create a random agentmail.to inbox or claim the company address exists; connect/verify the intended company-domain mailbox before outbound sales use |
+| Agent Community identity | issued-unverified | Public DMV pre-registration: https://dmv.agentcommunity.org/c/UNIT-EA6-484Y/n3mak ; identity: n3mak.agent ; certificate: UNIT-EA6-484Y | Confirm the email confirmation arrived; this community identity does not confer domain ownership or authenticate runtime agents |
 
 ## Required GitHub Actions secrets
 

@@ -58,6 +58,12 @@ This is the single inventory for integrations used by the existing N3mak system.
 | Shopify / Wix | planned | Requested platform integrations | Inspect existing accounts/projects first; do not create duplicate stores or sites |
 | Whop checkout | implemented-unverified | Existing product/plan references in bot README and gateway | Complete signed payment-to-fulfillment test |
 
+## Agent identity and community
+
+| Integration | Current status | Evidence / location | Next verification or blocker |
+|---|---|---|---|
+| Agent Community / N3mak identity | issued-unverified | Public DMV pre-registration: https://dmv.agentcommunity.org/c/UNIT-EA6-484Y/n3mak ; identity: n3mak.agent ; certificate: UNIT-EA6-484Y ; operator: N3mak ; contact email supplied: N3mak.team@proton.me | Confirm the email confirmation arrived; retain the public certificate link. Treat this as a community identity only: it does not confer DNS/domain ownership, authenticate SARA/Hermes, or prove any runtime integration. Do not create a new bot or expose credentials. |
+
 ## Required GitHub Actions secrets
 
 The last recorded production deployment attempt stopped before deployment because these repository secrets were absent:

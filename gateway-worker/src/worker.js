@@ -2,6 +2,7 @@ import { selectModelCandidates, runWithFallback, SUPPORTED_AI_TASKS } from './ai
 import { runFreeAI } from './free-ai-router.mjs';
 import { readBscWallet } from './bsc-wallet.mjs';
 import { handleParallelSearch, handleParallelExtract } from './parallel-research.mjs';
+import { recordWhopPayment, getWhopPaymentSummary } from './payment-ledger.mjs';
 export { N3makOpsAgent } from './ops-agent.mjs';
 
 /**
@@ -603,7 +604,7 @@ async function handleWhop(req, env) {
     return json({ ok: true, skipped: 'event', event });
   }
   const data = body.data || body;
-  const planId = data.plan_id || (data.plan && data.plan.id) || (typeof data.plan === 'string' ? data.plan : '') || '';
+  const planId = data.variant_id || data.plan_id || (data.plan && data.plan.id) || (typeof data.plan === 'string' ? data.plan : '') || '';
   const plan = PLAN_IDS[planId];
   if (!plan) return json({ ok: true, skipped: 'other plan', planId });
   const membershipId =
@@ -612,9 +613,22 @@ async function handleWhop(req, env) {
     (data.membership && data.membership.id) ||
     data.id;
   if (!membershipId) return json({ ok: true, skipped: 'no membership' });
+  if (/^payment\.succeeded$/i.test(event)) {
+    let paymentResult;
+    try {
+      paymentResult = await recordWhopPayment(env, data, req.headers.get('webhook-id'));
+    } catch (error) {
+      console.error('[whop-ledger] database write failed:', error && error.message || error);
+      return json({ ok: false, error: 'payment ledger temporarily unavailable' }, 503);
+    }
+    if (!paymentResult.ok) {
+      console.error('[whop-ledger] rejected payment event:', paymentResult.error);
+      return json({ ok: false, error: paymentResult.error }, 422);
+    }
+  }
   const md = data.metadata || (data.membership && data.membership.metadata) || {};
   const telegramId = Number(md.telegram_id || data.telegram_id) || null;
-  const email = data.email || (data.user && data.user.email) || null;
+  const email = data.customer_email || data.email || (data.user && data.user.email) || null;
   const r = await fulfill(env, req, {
     plan,
     membershipId: String(membershipId),
@@ -907,6 +921,16 @@ export default {
         });
       }
       if (p === '/webhooks/whop' && req.method === 'POST') return await handleWhop(req, env);
+      if (p === '/admin/finance' && req.method === 'GET') {
+        if (!isAdmin(req, env)) return json({ ok: false, error: 'unauthorized' }, 401);
+        try {
+          const totals = await getWhopPaymentSummary(env);
+          return json({ ok: true, currency_totals: totals });
+        } catch (error) {
+          console.error('[whop-ledger] finance summary failed:', error && error.message || error);
+          return json({ ok: false, error: 'finance summary unavailable' }, 503);
+        }
+      }
 
       if (p === '/v1/demo/chat') return await handleDemoChat(req, env, ctx);
 

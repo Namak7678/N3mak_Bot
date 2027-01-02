@@ -5,7 +5,8 @@ Public OpenAI-compatible gateway for N3mak buyers. No dependency on the box.
 - Base URL: `https://n3mak-gateway.n3mak.workers.dev/v1`
 - `GET /v1/models`, `POST /v1/chat/completions` (Bearer `n3k_…` key; `stream:true` returns SSE)
 - `POST /v1/demo/chat` — anonymous site demo (see Demo below)
-- `POST /webhooks/whop` — Standard Webhooks HMAC-SHA256 (`WHOP_WEBHOOK_SECRET`); 401 if unsigned/forged or secret unset. Fulfills Pioneer/Starter/Pro, deduped per membership.
+- `POST /webhooks/whop` — Standard Webhooks HMAC-SHA256 (`WHOP_WEBHOOK_SECRET`); records each settled `payment.succeeded` once by Whop payment ID and fulfills Pioneer/Starter/Pro access, deduped per membership.
+- `GET /admin/finance` — authenticated gross/net Whop receipts grouped by currency, with exact decimal arithmetic.
 - `POST /admin/mint` `{plan, membership_id?, telegram_id?, email?, test?, notify?}` — plans: `pioneer|starter|pro|trial`
 - `POST /admin/revoke` `{key|key_id|membership_id}` or `{telegram_id, plan:"trial"}`
 - `GET /admin/trials/nudge-pending` / `POST /admin/trials/nudge-mark` — for bot expiry nudges
@@ -57,7 +58,7 @@ curl -sS https://n3mak-gateway.n3mak.workers.dev/v1/demo/chat \
   -d '{"prompt":"What is N3mak in one sentence?"}'
 ```
 
-Deploy: upload Worker with AI + D1 bindings via Cloudflare API / wrangler. Schema: `schema.sql` (+ ALTER for existing DBs: `expires_at`, `nudged_at`, `limit_hit_at`, `key_plain`).
+Deploy: upload Worker with AI + D1 bindings via Cloudflare API / wrangler. Schema: `schema.sql` (+ ALTER for existing DBs: `expires_at`, `nudged_at`, `limit_hit_at`, `key_plain`). Existing D1 databases must also apply `migrations/0004_payment_ledger.sql` before deploying the Whop payment-ledger code. The finance endpoint reports only signed, successful Whop payment events; membership activation events alone are not counted as cash receipts.
 
 ## N3mak Free AI routing
 

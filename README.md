@@ -5,6 +5,7 @@ Telegram + Whop monetization for N3mak AI Gateway.
 ## Shared Research Infrastructure
 
 - Cross-project Parallel research hub, project inventory, secure endpoints and activation checklist: [docs/PLATFORM/PARALLEL_CROSS_PROJECT_INTEGRATION.md](docs/PLATFORM/PARALLEL_CROSS_PROJECT_INTEGRATION.md)
+- DNSHE free-domain integration: [docs/PLATFORM/DNSHE_N3MAK_INTEGRATION.md](docs/PLATFORM/DNSHE_N3MAK_INTEGRATION.md). Includes a dependency-free public WHOIS probe at `scripts/dnshe-whois.mjs`.
 
 ## Optional OpenTelemetry tracing
 
